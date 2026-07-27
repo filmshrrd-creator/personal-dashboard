@@ -1,0 +1,643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#050506">
+<meta name="color-scheme" content="dark">
+<title>Uni Applications — Dashboard</title>
+<script src="topbar.js" defer></script>
+<style>
+:root {
+  --bg: #050506;
+  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg-secondary: rgba(255, 255, 255, 0.035);
+  --bg-input: rgba(0, 0, 0, 0.28);
+  --bg-input-focus: rgba(0, 0, 0, 0.36);
+
+  --border: rgba(255, 255, 255, 0.06);
+  --border-soft: rgba(255, 255, 255, 0.04);
+  --border-strong: rgba(255, 255, 255, 0.12);
+
+  --text-primary: #FAFAFA;
+  --text-secondary: #B8B6B0;
+  --text-tertiary: #76746E;
+  --text-quaternary: #4D4B47;
+
+  --success: #6BE3A4;
+  --warning: #F2C063;
+  --danger: #FF6B6B;
+  --info: #7DD3FC;
+
+  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+html, body {
+  margin: 0; padding: 0;
+  background: var(--bg);
+  color: var(--text-secondary);
+  font-family: var(--font);
+  font-size: 15px; line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+body { min-height: 100vh; position: relative; overflow-x: hidden; }
+
+body::before {
+  content: ''; position: fixed; inset: 0;
+  background:
+    radial-gradient(60% 50% at 82% 14%, rgba(224, 118, 88, 0.16) 0%, transparent 60%),
+    radial-gradient(50% 40% at 18% 90%, rgba(180, 180, 200, 0.06) 0%, transparent 60%);
+  filter: blur(40px);
+  pointer-events: none; z-index: 0;
+  animation: drift 36s ease-in-out infinite alternate;
+}
+body::after {
+  content: ''; position: fixed; inset: 0;
+  background-image: radial-gradient(rgba(255,255,255,0.014) 1px, transparent 1px);
+  background-size: 3px 3px;
+  pointer-events: none; z-index: 1;
+}
+@keyframes drift { 0% { transform: translate(0, 0); } 100% { transform: translate(-2%, 2%); } }
+
+main {
+  position: relative; z-index: 2;
+  max-width: 760px; margin: 0 auto;
+  padding: 32px 20px 80px;
+  padding-top: max(20px, env(safe-area-inset-top, 20px));
+}
+
+.dash-title {
+  font-size: 28px; font-weight: 700;
+  letter-spacing: -0.025em;
+  background: linear-gradient(180deg, #FFFFFF 0%, #C7C4BC 120%);
+  -webkit-background-clip: text; background-clip: text; -webkit-text-fill-color: transparent;
+  margin: 0 0 4px;
+}
+.dash-sub {
+  font-size: 13px; color: var(--text-tertiary);
+  margin: 0 0 22px;
+}
+@media (max-width: 480px) { .dash-title { font-size: 22px; } }
+
+.section {
+  margin-bottom: 28px;
+}
+.section-title {
+  font-family: var(--font-mono);
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.18em; text-transform: uppercase;
+  color: var(--text-tertiary);
+  display: flex; align-items: center; gap: 12px;
+  margin: 0 4px 14px;
+}
+.section-title::before { content: ''; width: 18px; height: 1px; background: var(--text-tertiary); opacity: 0.6; }
+.section-title::after  { content: ''; flex: 1; height: 1px; background: linear-gradient(90deg, rgba(255,255,255,0.08), transparent); }
+
+.card {
+  background: var(--bg-card);
+  border-radius: 16px;
+  padding: 20px 20px 18px;
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+  margin-bottom: 12px;
+}
+
+/* ---- Summary stat row ---- */
+.stat-row { display: flex; gap: 10px; flex-wrap: wrap; }
+.stat-tile {
+  flex: 1 1 100px;
+  background: var(--bg-card);
+  border-radius: 14px;
+  padding: 14px 16px;
+  backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.stat-num {
+  font-family: var(--font-mono);
+  font-size: 26px; font-weight: 800;
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+  letter-spacing: -0.02em;
+}
+.stat-label {
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.10em; text-transform: uppercase;
+  color: var(--text-tertiary);
+  margin-top: 3px;
+}
+
+/* ---- University list ---- */
+.uni-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.empty-state {
+  font-size: 12px; color: var(--text-tertiary); font-style: italic;
+  padding: 14px 4px; text-align: center;
+}
+.uni-row {
+  display: flex; flex-direction: column; gap: 10px;
+  padding: 14px 16px;
+  background: var(--bg-secondary);
+  border-radius: 12px;
+  border: 1px solid var(--border);
+}
+.uni-row-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 10px; }
+.uni-name-wrap { min-width: 0; }
+.uni-name {
+  font-size: 15px; font-weight: 700; color: var(--text-primary);
+  letter-spacing: -0.01em;
+}
+.uni-course {
+  font-size: 12px; color: var(--text-tertiary); margin-top: 2px;
+}
+.uni-row-actions { display: flex; gap: 6px; flex-shrink: 0; }
+.icon-btn {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-tertiary); font-size: 14px; opacity: 0.6;
+  padding: 2px 4px; line-height: 1;
+  transition: opacity 0.15s, color 0.15s;
+}
+.icon-btn:hover { opacity: 1; color: var(--text-primary); }
+.icon-btn.danger:hover { color: var(--danger); }
+
+.status-pill {
+  display: inline-flex; align-items: center; gap: 5px;
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  padding: 4px 9px; border-radius: 999px;
+  background: rgba(255,255,255,0.06); color: var(--text-secondary);
+  white-space: nowrap;
+}
+.status-pill .dot { width: 6px; height: 6px; border-radius: 50%; background: currentColor; }
+
+.uni-meta-row {
+  display: flex; align-items: center; gap: 14px; flex-wrap: wrap;
+  font-family: var(--font-mono); font-size: 11.5px; color: var(--text-tertiary);
+}
+.uni-meta-row a { color: var(--info); text-decoration: none; }
+.uni-meta-row a:hover { text-decoration: underline; }
+.deadline-chip { font-variant-numeric: tabular-nums; }
+.deadline-chip.soon { color: var(--warning); }
+.deadline-chip.overdue { color: var(--danger); }
+.uni-notes {
+  font-size: 12.5px; color: var(--text-secondary);
+  padding-top: 8px; border-top: 1px solid var(--border-soft);
+}
+.uni-select {
+  font-family: var(--font-mono); font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  background: var(--bg-input); color: var(--text-secondary);
+  border: 1px solid var(--border); border-radius: 999px;
+  padding: 4px 22px 4px 9px;
+  appearance: none; -webkit-appearance: none;
+  background-image: linear-gradient(45deg, transparent 50%, var(--text-tertiary) 50%), linear-gradient(135deg, var(--text-tertiary) 50%, transparent 50%);
+  background-position: right 10px center, right 6px center;
+  background-size: 4px 4px, 4px 4px;
+  background-repeat: no-repeat;
+  cursor: pointer;
+}
+
+/* ---- Add form ---- */
+.form-grid {
+  display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+  margin-bottom: 8px;
+}
+.form-grid .full { grid-column: 1 / -1; }
+input.field, select.field, textarea.field {
+  width: 100%;
+  font-family: var(--font); font-size: 13px; color: var(--text-primary);
+  background: var(--bg-input);
+  border: 1px solid var(--border); border-radius: 10px;
+  padding: 9px 11px;
+  outline: none;
+  transition: background 0.15s, border-color 0.15s;
+}
+input.field::placeholder, textarea.field::placeholder { color: var(--text-quaternary); }
+input.field:focus, select.field:focus, textarea.field:focus {
+  background: var(--bg-input-focus); border-color: var(--border-strong);
+}
+textarea.field { resize: vertical; min-height: 46px; font-family: var(--font); }
+label.field-label {
+  font-size: 10px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+  color: var(--text-tertiary); display: block; margin: 0 0 4px 2px;
+}
+
+.btn-primary {
+  font-family: var(--font); font-size: 12.5px; font-weight: 700;
+  background: linear-gradient(180deg, #FFFFFF 0%, #E8E5DD 100%);
+  color: #0A0A0B;
+  border: none; border-radius: 999px;
+  padding: 9px 18px;
+  cursor: pointer;
+  box-shadow: 0 1px 0 rgba(255,255,255,0.4) inset, 0 6px 16px rgba(0,0,0,0.35);
+  transition: transform 0.12s, filter 0.12s;
+}
+.btn-primary:hover { filter: brightness(1.05); transform: translateY(-1px); }
+.btn-primary:active { transform: translateY(0); }
+
+/* ---- Test / interview dates ---- */
+.date-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.date-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 14px;
+  background: var(--bg-secondary);
+  border-radius: 12px; border: 1px solid var(--border);
+}
+.date-countdown {
+  font-family: var(--font-mono); font-weight: 800; font-size: 15px;
+  color: var(--text-primary);
+  width: 58px; flex-shrink: 0; text-align: center;
+  tabular-nums: yes; font-variant-numeric: tabular-nums;
+}
+.date-countdown small {
+  display: block; font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--text-tertiary); text-transform: uppercase;
+}
+.date-row.soon .date-countdown { color: var(--warning); }
+.date-row.today .date-countdown { color: var(--danger); }
+.date-row.past { opacity: 0.4; }
+.date-info { flex: 1; min-width: 0; }
+.date-label { font-size: 13.5px; font-weight: 600; color: var(--text-primary); }
+.date-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+.date-actual {
+  font-family: var(--font-mono); font-size: 11px; color: var(--text-tertiary);
+  flex-shrink: 0;
+}
+
+/* ---- Classroom placeholder ---- */
+.classroom-card {
+  display: flex; align-items: center; gap: 16px;
+  padding: 22px 20px;
+}
+.classroom-icon {
+  width: 44px; height: 44px; flex-shrink: 0; border-radius: 12px;
+  background: rgba(125, 211, 252, 0.10);
+  display: flex; align-items: center; justify-content: center;
+  font-size: 20px;
+}
+.classroom-copy { flex: 1; }
+.classroom-title { font-size: 14px; font-weight: 700; color: var(--text-primary); }
+.classroom-desc { font-size: 12px; color: var(--text-tertiary); margin-top: 3px; line-height: 1.5; }
+.btn-ghost {
+  font-family: var(--font); font-size: 11.5px; font-weight: 700;
+  background: rgba(255,255,255,0.04); color: var(--text-secondary);
+  border: 1px solid var(--border-strong); border-radius: 999px;
+  padding: 7px 14px; cursor: not-allowed; flex-shrink: 0;
+  opacity: 0.7;
+}
+
+@media (max-width: 480px) {
+  .form-grid { grid-template-columns: 1fr; }
+  .classroom-card { flex-direction: column; align-items: flex-start; text-align: left; }
+}
+</style>
+</head>
+<body>
+<main>
+  <h1 class="dash-title">Uni Applications</h1>
+  <p class="dash-sub">Track where you're applying, what's due, and what's coming up.</p>
+
+  <div class="section">
+    <div class="stat-row" id="statRow"></div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Applications</div>
+    <div class="card">
+      <ul class="uni-list" id="uniList"></ul>
+      <div class="empty-state" id="uniEmpty" style="display:none;">No universities added yet — add your first one below.</div>
+    </div>
+    <div class="card">
+      <label class="field-label">Add a university</label>
+      <div class="form-grid">
+        <input class="field" id="uniName" placeholder="University name" />
+        <input class="field" id="uniCourse" placeholder="Course / program" />
+        <select class="field" id="uniStatus"></select>
+        <input class="field" id="uniDeadline" type="date" />
+        <input class="field full" id="uniLink" placeholder="Portal link (optional) — https://…" />
+        <textarea class="field full" id="uniNotes" placeholder="Notes (optional)"></textarea>
+      </div>
+      <button class="btn-primary" id="uniAddBtn">+ Add university</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Test &amp; Interview Dates</div>
+    <div class="card">
+      <ul class="date-list" id="dateList"></ul>
+      <div class="empty-state" id="dateEmpty" style="display:none;">No dates added yet — add a test, interview, or deadline below.</div>
+    </div>
+    <div class="card">
+      <label class="field-label">Add a date</label>
+      <div class="form-grid">
+        <input class="field" id="dateLabel" placeholder="e.g. SAT, IELTS, Oxford interview" />
+        <input class="field" id="dateWhen" type="date" />
+        <select class="field full" id="dateUni"></select>
+      </div>
+      <button class="btn-primary" id="dateAddBtn">+ Add date</button>
+    </div>
+  </div>
+
+  <div class="section">
+    <div class="section-title">Google Classroom</div>
+    <div class="card classroom-card">
+      <div class="classroom-icon">🎓</div>
+      <div class="classroom-copy">
+        <div class="classroom-title">Not connected yet</div>
+        <div class="classroom-desc">Once you link Google Classroom, your assignments and due dates will show up here automatically alongside your applications.</div>
+      </div>
+      <button class="btn-ghost" disabled>Connect soon</button>
+    </div>
+  </div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+
+  // -------- storage helpers --------
+  function storeGet(key) { try { return JSON.parse(localStorage.getItem(key)); } catch (e) { return null; } }
+  function storeSet(key, val) { try { localStorage.setItem(key, JSON.stringify(val)); } catch (e) {} }
+
+  var APPS_KEY = 'uni:apps';
+  var DATES_KEY = 'uni:dates';
+
+  var STATUS_META = {
+    researching: { label: 'Researching', color: '#76746E' },
+    preparing:   { label: 'Preparing',   color: '#F2C063' },
+    applied:     { label: 'Applied',     color: '#7DD3FC' },
+    interview:   { label: 'Interview',   color: '#F2C063' },
+    offer:       { label: 'Offer',       color: '#6BE3A4' },
+    accepted:    { label: 'Accepted',    color: '#6BE3A4' },
+    rejected:    { label: 'Rejected',    color: '#FF6B6B' },
+    declined:    { label: 'Declined',    color: '#76746E' }
+  };
+  var STATUS_ORDER = ['researching', 'preparing', 'applied', 'interview', 'offer', 'accepted', 'rejected', 'declined'];
+
+  function getApps() { var a = storeGet(APPS_KEY); return Array.isArray(a) ? a : []; }
+  function setApps(a) { storeSet(APPS_KEY, a); }
+  function getDates() { var d = storeGet(DATES_KEY); return Array.isArray(d) ? d : []; }
+  function setDates(d) { storeSet(DATES_KEY, d); }
+
+  function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    var today = new Date(); today.setHours(0, 0, 0, 0);
+    var target = new Date(dateStr + 'T00:00:00');
+    return Math.round((target - today) / 86400000);
+  }
+
+  function formatDateShort(dateStr) {
+    if (!dateStr) return '';
+    var d = new Date(dateStr + 'T00:00:00');
+    return d.toLocaleDateString(undefined, { weekday: 'short', month: 'short', day: 'numeric' });
+  }
+
+  // -------- populate status dropdown --------
+  function populateStatusSelect(sel, current) {
+    sel.innerHTML = '';
+    STATUS_ORDER.forEach(function (key) {
+      var opt = document.createElement('option');
+      opt.value = key;
+      opt.textContent = STATUS_META[key].label;
+      if (key === current) opt.selected = true;
+      sel.appendChild(opt);
+    });
+  }
+
+  // -------- stat tiles --------
+  function renderStats() {
+    var apps = getApps();
+    var total = apps.length;
+    var submitted = apps.filter(function (a) { return ['applied', 'interview', 'offer', 'accepted', 'rejected'].indexOf(a.status) >= 0; }).length;
+    var offers = apps.filter(function (a) { return a.status === 'offer' || a.status === 'accepted'; }).length;
+    var upcoming = getDates().filter(function (d) { return daysUntil(d.date) >= 0; }).length;
+
+    var tiles = [
+      { num: total, label: 'Unis tracked' },
+      { num: submitted, label: 'Submitted' },
+      { num: offers, label: 'Offers' },
+      { num: upcoming, label: 'Upcoming dates' }
+    ];
+    var row = document.getElementById('statRow');
+    row.innerHTML = '';
+    tiles.forEach(function (t) {
+      var el = document.createElement('div');
+      el.className = 'stat-tile';
+      el.innerHTML = '<div class="stat-num">' + t.num + '</div><div class="stat-label">' + t.label + '</div>';
+      row.appendChild(el);
+    });
+  }
+
+  // -------- render university list --------
+  function renderUniList() {
+    var apps = getApps();
+    var list = document.getElementById('uniList');
+    var empty = document.getElementById('uniEmpty');
+    list.innerHTML = '';
+    empty.style.display = apps.length ? 'none' : 'block';
+
+    apps.forEach(function (app) {
+      var li = document.createElement('li');
+      li.className = 'uni-row';
+
+      var top = document.createElement('div');
+      top.className = 'uni-row-top';
+
+      var nameWrap = document.createElement('div');
+      nameWrap.className = 'uni-name-wrap';
+      nameWrap.innerHTML = '<div class="uni-name"></div><div class="uni-course"></div>';
+      nameWrap.querySelector('.uni-name').textContent = app.name || 'Untitled';
+      nameWrap.querySelector('.uni-course').textContent = app.course || '';
+
+      var actions = document.createElement('div');
+      actions.className = 'uni-row-actions';
+      var delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn danger';
+      delBtn.textContent = '×';
+      delBtn.title = 'Delete';
+      delBtn.addEventListener('click', function () {
+        setApps(getApps().filter(function (a) { return a.id !== app.id; }));
+        renderAll();
+      });
+      actions.appendChild(delBtn);
+
+      top.appendChild(nameWrap);
+      top.appendChild(actions);
+
+      var metaRow = document.createElement('div');
+      metaRow.className = 'uni-meta-row';
+
+      var statusSel = document.createElement('select');
+      statusSel.className = 'uni-select';
+      populateStatusSelect(statusSel, app.status);
+      statusSel.addEventListener('change', function () {
+        var apps2 = getApps();
+        var found = apps2.find(function (a) { return a.id === app.id; });
+        if (found) { found.status = statusSel.value; setApps(apps2); }
+        renderStats();
+      });
+      metaRow.appendChild(statusSel);
+
+      if (app.deadline) {
+        var dLeft = daysUntil(app.deadline);
+        var chip = document.createElement('span');
+        chip.className = 'deadline-chip';
+        if (dLeft < 0) { chip.classList.add('overdue'); chip.textContent = 'Deadline passed — ' + formatDateShort(app.deadline); }
+        else if (dLeft === 0) { chip.classList.add('overdue'); chip.textContent = 'Due today'; }
+        else if (dLeft <= 14) { chip.classList.add('soon'); chip.textContent = 'Due in ' + dLeft + 'd — ' + formatDateShort(app.deadline); }
+        else { chip.textContent = 'Due ' + formatDateShort(app.deadline); }
+        metaRow.appendChild(chip);
+      }
+
+      if (app.link) {
+        var a = document.createElement('a');
+        a.href = app.link; a.target = '_blank'; a.rel = 'noopener noreferrer';
+        a.textContent = 'Portal ↗';
+        metaRow.appendChild(a);
+      }
+
+      li.appendChild(top);
+      li.appendChild(metaRow);
+
+      if (app.notes) {
+        var notes = document.createElement('div');
+        notes.className = 'uni-notes';
+        notes.textContent = app.notes;
+        li.appendChild(notes);
+      }
+
+      list.appendChild(li);
+    });
+  }
+
+  // -------- render dates list --------
+  function renderDateSelect() {
+    var sel = document.getElementById('dateUni');
+    var apps = getApps();
+    sel.innerHTML = '<option value="">Not linked to a university</option>';
+    apps.forEach(function (a) {
+      var opt = document.createElement('option');
+      opt.value = a.id;
+      opt.textContent = a.name;
+      sel.appendChild(opt);
+    });
+  }
+
+  function renderDateList() {
+    var dates = getDates().slice().sort(function (a, b) { return (a.date || '').localeCompare(b.date || ''); });
+    var apps = getApps();
+    var list = document.getElementById('dateList');
+    var empty = document.getElementById('dateEmpty');
+    list.innerHTML = '';
+    empty.style.display = dates.length ? 'none' : 'block';
+
+    dates.forEach(function (d) {
+      var left = daysUntil(d.date);
+      var li = document.createElement('li');
+      li.className = 'date-row';
+      if (left < 0) li.classList.add('past');
+      else if (left === 0) li.classList.add('today');
+      else if (left <= 7) li.classList.add('soon');
+
+      var countdown = document.createElement('div');
+      countdown.className = 'date-countdown';
+      if (left < 0) countdown.innerHTML = '—<small>past</small>';
+      else if (left === 0) countdown.innerHTML = 'today<small>&nbsp;</small>';
+      else countdown.innerHTML = left + '<small>' + (left === 1 ? 'day' : 'days') + '</small>';
+
+      var info = document.createElement('div');
+      info.className = 'date-info';
+      var linkedApp = apps.find(function (a) { return a.id === d.uniId; });
+      info.innerHTML = '<div class="date-label"></div><div class="date-sub"></div>';
+      info.querySelector('.date-label').textContent = d.label || 'Untitled';
+      info.querySelector('.date-sub').textContent = linkedApp ? linkedApp.name : '';
+
+      var actual = document.createElement('div');
+      actual.className = 'date-actual';
+      actual.textContent = formatDateShort(d.date);
+
+      var delBtn = document.createElement('button');
+      delBtn.className = 'icon-btn danger';
+      delBtn.textContent = '×';
+      delBtn.title = 'Delete';
+      delBtn.addEventListener('click', function () {
+        setDates(getDates().filter(function (x) { return x.id !== d.id; }));
+        renderAll();
+      });
+
+      li.appendChild(countdown);
+      li.appendChild(info);
+      li.appendChild(actual);
+      li.appendChild(delBtn);
+      list.appendChild(li);
+    });
+  }
+
+  function renderAll() {
+    renderStats();
+    renderUniList();
+    renderDateSelect();
+    renderDateList();
+  }
+
+  // -------- add handlers --------
+  document.addEventListener('DOMContentLoaded', function () {
+    populateStatusSelect(document.getElementById('uniStatus'), 'researching');
+    renderAll();
+
+    document.getElementById('uniAddBtn').addEventListener('click', function () {
+      var name = document.getElementById('uniName').value.trim();
+      if (!name) return;
+      var app = {
+        id: uid(),
+        name: name,
+        course: document.getElementById('uniCourse').value.trim(),
+        status: document.getElementById('uniStatus').value,
+        deadline: document.getElementById('uniDeadline').value || '',
+        link: document.getElementById('uniLink').value.trim(),
+        notes: document.getElementById('uniNotes').value.trim(),
+        createdAt: Date.now()
+      };
+      var apps = getApps();
+      apps.push(app);
+      setApps(apps);
+
+      document.getElementById('uniName').value = '';
+      document.getElementById('uniCourse').value = '';
+      document.getElementById('uniDeadline').value = '';
+      document.getElementById('uniLink').value = '';
+      document.getElementById('uniNotes').value = '';
+      populateStatusSelect(document.getElementById('uniStatus'), 'researching');
+
+      renderAll();
+    });
+
+    document.getElementById('dateAddBtn').addEventListener('click', function () {
+      var label = document.getElementById('dateLabel').value.trim();
+      var when = document.getElementById('dateWhen').value;
+      if (!label || !when) return;
+      var entry = {
+        id: uid(),
+        label: label,
+        date: when,
+        uniId: document.getElementById('dateUni').value || ''
+      };
+      var dates = getDates();
+      dates.push(entry);
+      setDates(dates);
+
+      document.getElementById('dateLabel').value = '';
+      document.getElementById('dateWhen').value = '';
+      document.getElementById('dateUni').value = '';
+
+      renderAll();
+    });
+  });
+})();
+</script>
+</body>
+</html>
