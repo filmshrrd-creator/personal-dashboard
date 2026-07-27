@@ -9,13 +9,13 @@
 <script src="topbar.js" defer></script>
 <style>
 :root {
-  --bg: #050506;
-  --bg-card: rgba(255, 255, 255, 0.04);
+  --bg: #0a0a0c;
+  --bg-card: rgba(255, 255, 255, 0.045);
   --bg-secondary: rgba(255, 255, 255, 0.035);
   --bg-input: rgba(0, 0, 0, 0.28);
   --bg-input-focus: rgba(0, 0, 0, 0.36);
 
-  --border: rgba(255, 255, 255, 0.06);
+  --border: rgba(255, 255, 255, 0.075);
   --border-soft: rgba(255, 255, 255, 0.04);
   --border-strong: rgba(255, 255, 255, 0.12);
 
@@ -28,6 +28,10 @@
   --warning: #F2C063;
   --danger: #FF6B6B;
   --info: #7DD3FC;
+
+  --r-lg: 20px;
+  --r-md: 14px;
+  --r-sm: 10px;
 
   --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
@@ -64,9 +68,21 @@ body::after {
 
 main {
   position: relative; z-index: 2;
-  max-width: 760px; margin: 0 auto;
+  max-width: 980px; margin: 0 auto;
   padding: 32px 20px 80px;
   padding-top: max(20px, env(safe-area-inset-top, 20px));
+}
+
+/* Bento pairing: list card wider + its add-form narrower, side by side
+   on desktop; stacked (list first) on narrow screens. */
+.bento-pair {
+  display: grid;
+  grid-template-columns: 1.5fr 1fr;
+  align-items: start;
+  gap: 12px;
+}
+@media (max-width: 800px) {
+  .bento-pair { grid-template-columns: 1fr; }
 }
 
 .dash-title {
@@ -98,7 +114,8 @@ main {
 
 .card {
   background: var(--bg-card);
-  border-radius: 16px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-lg);
   padding: 20px 20px 18px;
   backdrop-filter: blur(24px) saturate(1.2);
   -webkit-backdrop-filter: blur(24px) saturate(1.2);
@@ -111,7 +128,8 @@ main {
 .stat-tile {
   flex: 1 1 100px;
   background: var(--bg-card);
-  border-radius: 14px;
+  border: 1px solid var(--border);
+  border-radius: var(--r-md);
   padding: 14px 16px;
   backdrop-filter: blur(24px) saturate(1.2);
   box-shadow: 0 12px 40px rgba(0,0,0,0.45);
@@ -305,38 +323,42 @@ label.field-label {
 
   <div class="section">
     <div class="section-title">Applications</div>
-    <div class="card">
-      <ul class="uni-list" id="uniList"></ul>
-      <div class="empty-state" id="uniEmpty" style="display:none;">No universities added yet — add your first one below.</div>
-    </div>
-    <div class="card">
-      <label class="field-label">Add a university</label>
-      <div class="form-grid">
-        <input class="field" id="uniName" placeholder="University name" />
-        <input class="field" id="uniCourse" placeholder="Course / program" />
-        <select class="field" id="uniStatus"></select>
-        <input class="field" id="uniDeadline" type="date" />
-        <input class="field full" id="uniLink" placeholder="Portal link (optional) — https://…" />
-        <textarea class="field full" id="uniNotes" placeholder="Notes (optional)"></textarea>
+    <div class="bento-pair">
+      <div class="card">
+        <ul class="uni-list" id="uniList"></ul>
+        <div class="empty-state" id="uniEmpty" style="display:none;">No universities added yet — add your first one below.</div>
       </div>
-      <button class="btn-primary" id="uniAddBtn">+ Add university</button>
+      <div class="card">
+        <label class="field-label">Add a university</label>
+        <div class="form-grid">
+          <input class="field full" id="uniName" placeholder="University name" />
+          <input class="field full" id="uniCourse" placeholder="Course / program" />
+          <select class="field full" id="uniStatus"></select>
+          <input class="field full" id="uniDeadline" type="date" />
+          <input class="field full" id="uniLink" placeholder="Portal link (optional) — https://…" />
+          <textarea class="field full" id="uniNotes" placeholder="Notes (optional)"></textarea>
+        </div>
+        <button class="btn-primary" id="uniAddBtn">+ Add university</button>
+      </div>
     </div>
   </div>
 
   <div class="section">
     <div class="section-title">Test &amp; Interview Dates</div>
-    <div class="card">
-      <ul class="date-list" id="dateList"></ul>
-      <div class="empty-state" id="dateEmpty" style="display:none;">No dates added yet — add a test, interview, or deadline below.</div>
-    </div>
-    <div class="card">
-      <label class="field-label">Add a date</label>
-      <div class="form-grid">
-        <input class="field" id="dateLabel" placeholder="e.g. SAT, IELTS, Oxford interview" />
-        <input class="field" id="dateWhen" type="date" />
-        <select class="field full" id="dateUni"></select>
+    <div class="bento-pair">
+      <div class="card">
+        <ul class="date-list" id="dateList"></ul>
+        <div class="empty-state" id="dateEmpty" style="display:none;">No dates added yet — add a test, interview, or deadline below.</div>
       </div>
-      <button class="btn-primary" id="dateAddBtn">+ Add date</button>
+      <div class="card">
+        <label class="field-label">Add a date</label>
+        <div class="form-grid">
+          <input class="field full" id="dateLabel" placeholder="e.g. SAT, IELTS, Oxford interview" />
+          <input class="field full" id="dateWhen" type="date" />
+          <select class="field full" id="dateUni"></select>
+        </div>
+        <button class="btn-primary" id="dateAddBtn">+ Add date</button>
+      </div>
     </div>
   </div>
 
