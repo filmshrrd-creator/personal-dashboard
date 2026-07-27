@@ -255,6 +255,51 @@ body::after {
   background: linear-gradient(90deg, rgba(255,255,255,0.08), transparent);
 }
 
+/* ===== Up Next (unified focus list — uni deadlines + test dates) ===== */
+.focus-card {
+  position: relative;
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 16px;
+  padding: 8px;
+  margin-bottom: 14px;
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.focus-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.focus-row {
+  display: flex; align-items: center; gap: 12px;
+  padding: 10px 12px; border-radius: 11px;
+  text-decoration: none;
+  transition: background 0.15s;
+}
+.focus-row:hover { background: rgba(255,255,255,0.04); }
+.focus-count {
+  font-family: var(--font-mono); font-weight: 800; font-size: 15px;
+  color: var(--text-primary);
+  width: 54px; flex-shrink: 0; text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.focus-count small {
+  display: block; font-size: 8.5px; font-weight: 700; letter-spacing: 0.08em;
+  color: var(--text-tertiary); text-transform: uppercase;
+}
+.focus-row.overdue .focus-count { color: var(--danger); }
+.focus-row.soon .focus-count { color: var(--warning); }
+.focus-icon {
+  width: 26px; height: 26px; flex-shrink: 0; border-radius: 8px;
+  display: flex; align-items: center; justify-content: center;
+  font-size: 12px; background: rgba(255,255,255,0.05);
+}
+.focus-info { flex: 1; min-width: 0; }
+.focus-label { font-size: 13.5px; font-weight: 600; color: var(--text-primary); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.focus-sub { font-size: 11px; color: var(--text-tertiary); margin-top: 1px; }
+.focus-chevron { color: var(--text-tertiary); font-size: 13px; flex-shrink: 0; opacity: 0.5; }
+.focus-empty {
+  font-size: 12px; color: var(--text-tertiary); font-style: italic;
+  padding: 16px 12px; text-align: center;
+}
+
 .gm-card {
   position: relative;
   background: rgba(255, 255, 255, 0.04);
@@ -638,6 +683,14 @@ body::after {
     </div>
   </div>
 
+  <div class="section" id="focusSection" style="display:none;">
+    <div class="section-title">Up Next</div>
+    <div class="focus-card">
+      <ul class="focus-list" id="focusList"></ul>
+      <div class="focus-empty" id="focusEmpty" style="display:none;">Nothing urgent outside today's goals — you're caught up.</div>
+    </div>
+  </div>
+
   <div class="section">
     <div class="section-title">To Do List</div>
 
@@ -750,6 +803,89 @@ body::after {
 
   function todayKey()    { return 'goals:' + getActiveDateString(); }
   function tomorrowKey() { return 'goals:' + getTomorrowDateString(); }
+
+  function daysUntil(dateStr) {
+    if (!dateStr) return null;
+    const today = new Date(); today.setHours(0, 0, 0, 0);
+    const target = new Date(dateStr + 'T00:00:00');
+    return Math.round((target - today) / 86400000);
+  }
+
+  // ---------- Up Next: unified focus list (uni deadlines + test dates) ----------
+  // Pulls from the uni tracker's own storage keys so this page shows the
+  // most urgent cross-app items without duplicating uni.html's own lists.
+  const OPEN_UNI_STATUSES = ['researching', 'preparing', 'applied', 'interview'];
+  const FOCUS_WINDOW_DAYS = 21;
+  const FOCUS_MAX_ITEMS = 6;
+
+  function renderFocus() {
+    const list = document.getElementById('focusList');
+    const empty = document.getElementById('focusEmpty');
+    const section = document.getElementById('focusSection');
+
+    const apps = storeGet('uni:apps') || [];
+    const dates = storeGet('uni:dates') || [];
+    const items = [];
+
+    apps.forEach(a => {
+      if (!a || !a.deadline || OPEN_UNI_STATUSES.indexOf(a.status) < 0) return;
+      const d = daysUntil(a.deadline);
+      if (d === null || d > FOCUS_WINDOW_DAYS) return;
+      items.push({ type: 'deadline', label: a.name + ' — application due', sub: 'Uni application', days: d, date: a.deadline });
+    });
+    dates.forEach(dt => {
+      if (!dt || !dt.date) return;
+      const d = daysUntil(dt.date);
+      if (d === null || d < 0 || d > FOCUS_WINDOW_DAYS) return;
+      const linkedApp = apps.find(a => a.id === dt.uniId);
+      items.push({ type: 'date', label: dt.label, sub: linkedApp ? linkedApp.name : 'Test / interview date', days: d, date: dt.date });
+    });
+
+    items.sort((a, b) => a.days - b.days);
+    const top = items.slice(0, FOCUS_MAX_ITEMS);
+
+    if (top.length === 0) {
+      section.style.display = 'none';
+      return;
+    }
+    section.style.display = '';
+    list.innerHTML = '';
+    empty.style.display = 'none';
+
+    top.forEach(item => {
+      const row = document.createElement('a');
+      row.href = 'uni.html';
+      row.className = 'focus-row';
+      if (item.days < 0) row.classList.add('overdue');
+      else if (item.days <= 3) row.classList.add('soon');
+
+      const count = document.createElement('div');
+      count.className = 'focus-count';
+      if (item.days < 0) count.innerHTML = '—<small>past</small>';
+      else if (item.days === 0) count.innerHTML = 'today<small>&nbsp;</small>';
+      else count.innerHTML = item.days + '<small>' + (item.days === 1 ? 'day' : 'days') + '</small>';
+
+      const icon = document.createElement('div');
+      icon.className = 'focus-icon';
+      icon.textContent = item.type === 'deadline' ? '🎓' : '📝';
+
+      const info = document.createElement('div');
+      info.className = 'focus-info';
+      info.innerHTML = '<div class="focus-label"></div><div class="focus-sub"></div>';
+      info.querySelector('.focus-label').textContent = item.label;
+      info.querySelector('.focus-sub').textContent = item.sub;
+
+      const chevron = document.createElement('div');
+      chevron.className = 'focus-chevron';
+      chevron.textContent = '›';
+
+      row.appendChild(count);
+      row.appendChild(icon);
+      row.appendChild(info);
+      row.appendChild(chevron);
+      list.appendChild(row);
+    });
+  }
 
   function getGoals(key) {
     const g = storeGet(key);
@@ -1296,13 +1432,15 @@ body::after {
   loadToday();
   loadTomorrow();
   renderStreak();
+  renderFocus();
   updateDayRing();
   setInterval(updateDayRing, 60 * 1000);
+  setInterval(renderFocus, 60 * 1000);
   startTicker();
 
   // Re-render when storage changes from another tab (or our bridged parent).
   window.addEventListener('storage', () => {
-    loadToday(); loadTomorrow(); renderStreak();
+    loadToday(); loadTomorrow(); renderStreak(); renderFocus();
   });
 })();
 </script>

@@ -21,7 +21,7 @@
   const css = `
 .topbar {
   position: sticky; top: 0; z-index: 40;
-  display: flex; gap: 6px;
+  display: flex; align-items: center; gap: 8px;
   padding: max(10px, env(safe-area-inset-top)) 14px 10px;
   /* Fully opaque so each page's body background can't bleed through
      and tint the bar a different color. Matches the dashboard's base
@@ -30,25 +30,31 @@
   border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
 }
-.topbar-pill {
-  flex: 1 1 0; min-width: 0;
+
+/* Home is the only always-visible destination pill — everything else
+   lives behind "More" so the primary bar reads as 3 things, not 6. */
+.topbar-home {
   display: inline-flex; align-items: center; gap: 8px;
   padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.06);
   border-radius: 11px;
   text-decoration: none;
   color: #FAFAFA;
+  font-size: 13px; font-weight: 700;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, border-color 0.15s;
+  transition: background 0.15s;
 }
-.topbar-pill:hover { background: rgba(255, 255, 255, 0.07); border-color: rgba(255, 255, 255, 0.10); }
+.topbar-home:hover { background: rgba(255, 255, 255, 0.05); }
+.topbar-home-dot {
+  width: 7px; height: 7px; border-radius: 50%;
+  background: #6ee7b7; flex-shrink: 0;
+}
+
 .topbar-pill-dot {
   width: 7px; height: 7px; border-radius: 50%;
   background: #6ee7b7; flex-shrink: 0;
 }
-.topbar-pill.warn .topbar-pill-dot { background: #fbbf24; }
-.topbar-pill.miss .topbar-pill-dot {
+.warn .topbar-pill-dot { background: #fbbf24; }
+.miss .topbar-pill-dot {
   background: #ff8a8a;
   animation: topbar-miss-pulse 1.6s ease-in-out infinite;
 }
@@ -56,28 +62,15 @@
   0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
   50%      { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
 }
-.topbar-pill-label {
-  font-size: 10px; font-weight: 700;
-  letter-spacing: 0.14em; text-transform: uppercase;
-  color: rgba(255, 255, 255, 0.5);
-  flex-shrink: 0;
-}
-.topbar-pill-count {
-  margin-left: auto;
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 12px; font-weight: 700;
-  color: #FAFAFA;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
+
 .topbar-water-wrap {
-  flex: 1 1 0; min-width: 0;
+  flex: 0 0 auto;
   display: flex;
 }
 .topbar-water-pill {
-  flex: 1; min-width: 0;
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px;
+  min-width: 0;
+  display: inline-flex; align-items: center; gap: 7px;
+  padding: 8px 10px;
   background: rgba(125, 211, 252, 0.07);
   border: 1px solid rgba(125, 211, 252, 0.14);
   border-right: none;
@@ -89,9 +82,16 @@
 }
 .topbar-water-pill:hover { background: rgba(125, 211, 252, 0.12); }
 .topbar-water-pill .topbar-pill-dot { background: #7DD3FC; }
+.topbar-pill-count {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 12px; font-weight: 700;
+  color: #FAFAFA;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
 .topbar-water-add {
   flex: 0 0 auto;
-  width: 38px;
+  min-width: 44px; min-height: 44px;
   border: 1px solid rgba(125, 211, 252, 0.14);
   background: linear-gradient(180deg, rgba(125, 211, 252, 0.22), rgba(110, 231, 183, 0.22));
   color: #FFFFFF;
@@ -109,15 +109,81 @@
   background: linear-gradient(180deg, rgba(125, 211, 252, 0.65), rgba(110, 231, 183, 0.65));
 }
 
-@media (max-width: 480px) {
-  .topbar { padding-left: 10px; padding-right: 10px; gap: 4px; }
-  .topbar-pill, .topbar-water-pill { padding: 7px 9px; gap: 5px; }
-  .topbar-pill-label { font-size: 9px; letter-spacing: 0.10em; }
-  .topbar-pill-count { font-size: 11px; }
-  .topbar-water-add { width: 32px; font-size: 16px; }
+/* -------- More: everything else, tucked behind one trigger -------- */
+.topbar-more-wrap { margin-left: auto; position: relative; flex: 0 0 auto; }
+.topbar-more-btn {
+  display: inline-flex; align-items: center; gap: 5px;
+  min-height: 40px;
+  padding: 8px 13px;
+  background: rgba(255, 255, 255, 0.04);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 11px;
+  color: #FAFAFA;
+  font-family: inherit; font-size: 12.5px; font-weight: 700;
+  letter-spacing: 0.02em;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s, border-color 0.15s;
 }
-@media (max-width: 380px) {
-  .topbar-pill-label { display: none; }
+.topbar-more-btn:hover { background: rgba(255, 255, 255, 0.07); }
+.topbar-more-btn .topbar-more-caret { font-size: 9px; opacity: 0.6; transition: transform 0.15s; }
+.topbar-more-btn[aria-expanded="true"] .topbar-more-caret { transform: rotate(180deg); }
+.topbar-more-btn .topbar-more-badge {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 10.5px; font-weight: 700; color: #F2C063;
+  background: rgba(242, 192, 99, 0.14);
+  border-radius: 999px; padding: 1px 6px;
+  display: none;
+}
+.topbar-more-btn.has-alert .topbar-more-badge { display: inline-block; }
+
+.topbar-more-panel {
+  position: absolute; top: calc(100% + 8px); right: 0;
+  width: 240px;
+  background: rgba(14, 14, 16, 0.98);
+  border: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 14px;
+  padding: 6px;
+  box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  backdrop-filter: blur(20px);
+  display: none;
+  flex-direction: column;
+  gap: 2px;
+}
+.topbar-more-panel.open { display: flex; }
+.topbar-more-row {
+  display: flex; align-items: center; gap: 10px;
+  padding: 10px 11px;
+  border-radius: 9px;
+  text-decoration: none;
+  color: #FAFAFA;
+  font-size: 13px; font-weight: 600;
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.12s;
+}
+.topbar-more-row:hover { background: rgba(255, 255, 255, 0.06); }
+.topbar-more-row-label { flex: 1; min-width: 0; }
+.topbar-more-row-count {
+  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.55);
+  font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 480px) {
+  /* Bottom tab bar on phones: fixed, thumb-reachable, large tap targets.
+     Body gets bottom padding (below) so page content never sits under it. */
+  .topbar {
+    position: fixed; top: auto; bottom: 0; left: 0; right: 0;
+    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+    border-bottom: none;
+    justify-content: space-between;
+  }
+  .topbar-home { padding: 6px 10px; min-height: 44px; }
+  .topbar-water-pill { padding: 6px 9px; min-height: 44px; }
+  .topbar-more-btn { min-height: 44px; }
+  .topbar-more-panel { top: auto; bottom: calc(100% + 8px); right: 0; }
+  body.has-topbar-bottom-nav { padding-bottom: 76px; }
 }
 
 /* === Global mobile lockdown ===
@@ -167,39 +233,55 @@ body.topbar-modal-open {
 `;
 
   // -------- HTML --------
+  // Only Home + Water (the one frequent, fast action) sit in the primary
+  // bar. Everything else (Goals detail, Stack, Gym, Finance, Uni) lives
+  // behind "More" — progressive disclosure so the bar reads as 3 things
+  // instead of 6 competing pills.
   const html = `
-<header class="topbar" id="topbar" role="navigation" aria-label="Quick stats">
-  <a href="index.html" class="topbar-pill" id="topbarGoals">
-    <span class="topbar-pill-dot"></span>
-    <span class="topbar-pill-label">GOALS</span>
-    <span class="topbar-pill-count" id="topbarGoalsCount">—/—</span>
-  </a>
-  <a href="health.html" class="topbar-pill" id="topbarStack">
-    <span class="topbar-pill-dot"></span>
-    <span class="topbar-pill-label">STACK</span>
-    <span class="topbar-pill-count" id="topbarStackCount">—/—</span>
+<header class="topbar" id="topbar" role="navigation" aria-label="Dashboard navigation">
+  <a href="index.html" class="topbar-home" id="topbarHome">
+    <span class="topbar-home-dot"></span>
+    <span>Dashboard</span>
   </a>
   <div class="topbar-water-wrap">
     <a href="health.html#water" class="topbar-water-pill" id="topbarWater">
       <span class="topbar-pill-dot"></span>
-      <span class="topbar-pill-label">WATER</span>
       <span class="topbar-pill-count" id="topbarWaterCount">—/—</span>
     </a>
     <button class="topbar-water-add" id="topbarWaterAdd" aria-label="Log one drink" type="button">+</button>
   </div>
-  <a href="gym.html" class="topbar-pill" id="topbarGym">
-    <span class="topbar-pill-dot"></span>
-    <span class="topbar-pill-label">GYM</span>
-  </a>
-  <a href="finance.html" class="topbar-pill" id="topbarFinance">
-    <span class="topbar-pill-dot"></span>
-    <span class="topbar-pill-label">FINANCE</span>
-  </a>
-  <a href="uni.html" class="topbar-pill" id="topbarUni">
-    <span class="topbar-pill-dot"></span>
-    <span class="topbar-pill-label">UNI</span>
-    <span class="topbar-pill-count" id="topbarUniCount">—/—</span>
-  </a>
+  <div class="topbar-more-wrap">
+    <button class="topbar-more-btn" id="topbarMoreBtn" type="button" aria-haspopup="true" aria-expanded="false">
+      <span>More</span>
+      <span class="topbar-more-badge" id="topbarMoreBadge"></span>
+      <span class="topbar-more-caret">▾</span>
+    </button>
+    <div class="topbar-more-panel" id="topbarMorePanel" role="menu">
+      <a href="index.html" class="topbar-more-row" id="topbarGoals" role="menuitem">
+        <span class="topbar-pill-dot"></span>
+        <span class="topbar-more-row-label">Goals</span>
+        <span class="topbar-more-row-count" id="topbarGoalsCount">—/—</span>
+      </a>
+      <a href="health.html" class="topbar-more-row" id="topbarStack" role="menuitem">
+        <span class="topbar-pill-dot"></span>
+        <span class="topbar-more-row-label">Daily Stack</span>
+        <span class="topbar-more-row-count" id="topbarStackCount">—/—</span>
+      </a>
+      <a href="gym.html" class="topbar-more-row" id="topbarGym" role="menuitem">
+        <span class="topbar-pill-dot"></span>
+        <span class="topbar-more-row-label">Gym</span>
+      </a>
+      <a href="finance.html" class="topbar-more-row" id="topbarFinance" role="menuitem">
+        <span class="topbar-pill-dot"></span>
+        <span class="topbar-more-row-label">Finance</span>
+      </a>
+      <a href="uni.html" class="topbar-more-row" id="topbarUni" role="menuitem">
+        <span class="topbar-pill-dot"></span>
+        <span class="topbar-more-row-label">Uni Applications</span>
+        <span class="topbar-more-row-count" id="topbarUniCount">—/—</span>
+      </a>
+    </div>
+  </div>
 </header>
 `;
 
@@ -213,6 +295,29 @@ body.topbar-modal-open {
     const wrap = document.createElement('div');
     wrap.innerHTML = html.trim();
     document.body.insertBefore(wrap.firstChild, document.body.firstChild);
+    document.body.classList.add('has-topbar-bottom-nav');
+  }
+
+  function wireMorePanel() {
+    const btn = document.getElementById('topbarMoreBtn');
+    const panel = document.getElementById('topbarMorePanel');
+    if (!btn || !panel) return;
+
+    function close() {
+      panel.classList.remove('open');
+      btn.setAttribute('aria-expanded', 'false');
+    }
+    function toggle() {
+      const willOpen = !panel.classList.contains('open');
+      panel.classList.toggle('open', willOpen);
+      btn.setAttribute('aria-expanded', String(willOpen));
+    }
+
+    btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+    document.addEventListener('click', (e) => {
+      if (!panel.contains(e.target) && e.target !== btn) close();
+    });
+    document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
 
   // -------- Active-date helpers (match the goals page 6 AM rollover) --------
@@ -328,6 +433,19 @@ body.topbar-modal-open {
     setPillStatus(stackEl, classifyStatus(s.done, s.total));
     setPillStatus(waterEl, classifyStatus(w.done, w.total));
     if (uniEl) uniEl.classList.remove('good', 'warn', 'miss');
+
+    // Surface a hint on the collapsed "More" trigger when something behind
+    // it needs attention, so tucking items away doesn't hide urgency too.
+    const moreBtn = document.getElementById('topbarMoreBtn');
+    const moreBadge = document.getElementById('topbarMoreBadge');
+    if (moreBtn && moreBadge) {
+      const gStatus = classifyStatus(g.done, g.total);
+      const sStatus = classifyStatus(s.done, s.total);
+      const missed = [g, s].reduce((n, x) => n + Math.max(0, x.total - x.done), 0);
+      const alert = gStatus === 'miss' || sStatus === 'miss';
+      moreBtn.classList.toggle('has-alert', alert);
+      moreBadge.textContent = missed > 0 ? String(missed) : '';
+    }
   }
 
   // -------- Water +1 (works from any page) --------
@@ -432,6 +550,7 @@ body.topbar-modal-open {
     injectStyleAndHTML();
     const btn = document.getElementById('topbarWaterAdd');
     if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); addWater(); });
+    wireMorePanel();
     render();
     lockGestures();
     startModalLock();
