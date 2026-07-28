@@ -1,12 +1,14 @@
 ﻿// =============================================================
-// Persistent dashboard top bar.
+// Persistent dashboard top bar + cross-device cloud sync.
 // Drop this on any page with:
 //     <script src="topbar.js" defer></script>
 // It self-injects HTML + CSS, reads progress from the same
-// localStorage keys the dashboard's tabs already use, and a
-// water "+1" button writes to localStorage and (if configured)
-// pushes a merged update to the Supabase health row so the
-// new bottle appears on every device within ~1 second.
+// localStorage keys the dashboard's tabs already use, and — since
+// this is the one script every page shares — it also owns the
+// Supabase sync engine for goals, uni applications, and the daily
+// stack/water tracker so a change on one device shows up on every
+// other device within about a second. See SYNC_BUCKETS below for
+// which localStorage keys belong to which synced group.
 // =============================================================
 (function () {
   'use strict';
@@ -14,8 +16,8 @@
   // -------- Supabase config (same project as the rest of the dashboard) --------
   // For your audience's standalone, replace these with placeholders
   // and have them paste their own values, just like the other pages.
-  const TOPBAR_SUPABASE_URL = 'PASTE-YOUR-SUPABASE-PROJECT-URL-HERE';
-  const TOPBAR_SUPABASE_KEY = 'PASTE-YOUR-SUPABASE-PUBLISHABLE-KEY-HERE';
+  const SUPABASE_URL = 'https://hrofljasvihernlsuqwm.supabase.co';
+  const SUPABASE_KEY = 'sb_publishable_Tv3TanR_-N0b3GFdbbgdzQ_14w9kqTl';
 
   // -------- CSS --------
   const css = `
@@ -457,28 +459,6 @@ body.topbar-modal-open {
     };
   }
 
-  async function pushWaterMergedToSupabase(localWater) {
-    // Only do this when we're NOT on the health page — health page
-    // has its own sync that already detects the localStorage change.
-    if (window.location.pathname.endsWith('/health.html') ||
-        window.location.pathname.endsWith('health.html')) return;
-
-    if (!window.supabase || !TOPBAR_SUPABASE_URL || !TOPBAR_SUPABASE_KEY) return;
-    if (TOPBAR_SUPABASE_URL.indexOf('PASTE-') === 0) return;
-
-    try {
-      const supa = window.supabase.createClient(TOPBAR_SUPABASE_URL, TOPBAR_SUPABASE_KEY);
-      const { data } = await supa
-        .from('app_state').select('data').eq('key', 'health').maybeSingle();
-      const current = (data && data.data) || {};
-      const merged = Object.assign({}, current, { po_water_v1: localWater });
-      await supa.from('app_state').upsert(
-        { key: 'health', data: merged, updated_at: new Date().toISOString() },
-        { onConflict: 'key' }
-      );
-    } catch (e) { /* offline — local change will sync next time user visits health */ }
-  }
-
   function addWater() {
     let state = null;
     try { state = JSON.parse(localStorage.getItem('po_water_v1')); } catch (e) {}
@@ -486,6 +466,8 @@ body.topbar-modal-open {
     state.logs = state.logs || {};
     const k = calendarDateKey();
     state.logs[k] = (state.logs[k] || 0) + 1;
+    // Goes through the wrapped localStorage.setItem below, which
+    // schedules a cloud push automatically — no bespoke push call needed.
     try { localStorage.setItem('po_water_v1', JSON.stringify(state)); } catch (e) {}
     render();
 
@@ -494,8 +476,199 @@ body.topbar-modal-open {
       btn.classList.add('flash');
       setTimeout(() => btn.classList.remove('flash'), 220);
     }
+  }
 
-    pushWaterMergedToSupabase(state);
+  // -------- Cloud sync (Supabase) --------
+  // Mirrors groups of localStorage keys ("buckets") to one row each in
+  // the public.app_state table so every device stays in sync within
+  // about a second. Falls back to local-only, silently, if credentials
+  // are left as placeholders or the network is unreachable — nothing
+  // here can ever block a write to localStorage itself.
+  const SYNC_BUCKETS = [
+    { key: 'goals',  match: k => k.indexOf('goals:') === 0 || k === 'goal_streak_v1' },
+    { key: 'uni',    match: k => k === 'uni:apps' || k === 'uni:dates' },
+    { key: 'health', match: k => k.indexOf('stack:taken:') === 0 ||
+        k === 'stack:items' || k === 'stack:version' || k === 'stack:low' || k === 'po_water_v1' },
+  ];
+  function bucketFor(storageKey) {
+    for (const b of SYNC_BUCKETS) { if (b.match(storageKey)) return b.key; }
+    return null;
+  }
+
+  let syncClient = null;
+  const pushTimers = {};
+  const lastSyncedJson = {};
+  let suppressSync = false;
+  const pendingRemote = {};
+
+  function isUserEditing() {
+    const ae = document.activeElement;
+    if (!ae) return false;
+    const tag = ae.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return true;
+    if (ae.getAttribute && ae.getAttribute('contenteditable') === 'true') return true;
+    return false;
+  }
+
+  function collectBucket(bucketKey) {
+    const out = {};
+    for (let i = 0; i < localStorage.length; i++) {
+      const k = localStorage.key(i);
+      if (k && bucketFor(k) === bucketKey) {
+        const v = localStorage.getItem(k);
+        if (v == null) continue;
+        try { out[k] = JSON.parse(v); } catch (e) {}
+      }
+    }
+    return out;
+  }
+
+  // Wrap setItem/removeItem ONCE, globally — every page loads this
+  // script first, so any write from any page's own code (or from the
+  // water button above) is caught here without that page needing to
+  // know sync exists.
+  const origSetItem = localStorage.setItem.bind(localStorage);
+  const origRemoveItem = localStorage.removeItem.bind(localStorage);
+  localStorage.setItem = function (k, v) {
+    origSetItem(k, v);
+    if (!suppressSync) {
+      try { const b = bucketFor(k); if (b) schedulePush(b); } catch (e) {}
+    }
+  };
+  localStorage.removeItem = function (k) {
+    origRemoveItem(k);
+    if (!suppressSync) {
+      try { const b = bucketFor(k); if (b) schedulePush(b); } catch (e) {}
+    }
+  };
+
+  function applyRemoteBucket(bucketKey, remote) {
+    if (!remote || typeof remote !== 'object') return false;
+    suppressSync = true;
+    let changed = false;
+    try {
+      for (const k of Object.keys(remote)) {
+        const incoming = JSON.stringify(remote[k]);
+        if (localStorage.getItem(k) !== incoming) { origSetItem(k, incoming); changed = true; }
+      }
+      // Anything locally in this bucket that the remote no longer has
+      // (e.g. deleted on another device) gets removed here too.
+      const localKeysInBucket = [];
+      for (let i = 0; i < localStorage.length; i++) {
+        const k = localStorage.key(i);
+        if (k && bucketFor(k) === bucketKey) localKeysInBucket.push(k);
+      }
+      for (const k of localKeysInBucket) {
+        if (!(k in remote)) { origRemoveItem(k); changed = true; }
+      }
+    } finally {
+      suppressSync = false;
+    }
+    if (changed) {
+      // Pages listen for this to re-run their own render/reload logic —
+      // topbar.js doesn't know each page's internals, so it just announces.
+      window.dispatchEvent(new CustomEvent('dashboard-sync', { detail: { bucket: bucketKey } }));
+    }
+    return changed;
+  }
+
+  function maybeApplyRemote(bucketKey, remote) {
+    // Don't yank a field out from under someone mid-edit — queue it.
+    if (isUserEditing()) { pendingRemote[bucketKey] = remote; return; }
+    applyRemoteBucket(bucketKey, remote);
+  }
+
+  function applyPendingIfReady() {
+    if (isUserEditing()) return;
+    for (const bucketKey of Object.keys(pendingRemote)) {
+      const r = pendingRemote[bucketKey];
+      delete pendingRemote[bucketKey];
+      applyRemoteBucket(bucketKey, r);
+    }
+  }
+
+  async function pushBucketNow(bucketKey) {
+    if (!syncClient) return;
+    const state = collectBucket(bucketKey);
+    const json = JSON.stringify(state);
+    if (json === lastSyncedJson[bucketKey]) return;
+    try {
+      const { error } = await syncClient.from('app_state').upsert(
+        { key: bucketKey, data: state, updated_at: new Date().toISOString() },
+        { onConflict: 'key' }
+      );
+      if (!error) lastSyncedJson[bucketKey] = json;
+    } catch (e) {}
+  }
+
+  function schedulePush(bucketKey) {
+    if (suppressSync) return;
+    clearTimeout(pushTimers[bucketKey]);
+    pushTimers[bucketKey] = setTimeout(() => pushBucketNow(bucketKey), 250);
+  }
+
+  // Backup push on unload via fetch keepalive so a fast navigation away
+  // doesn't lose the latest change before the debounced push fires.
+  function flushPushOnUnload() {
+    if (!syncClient) return;
+    for (const b of SYNC_BUCKETS) {
+      const state = collectBucket(b.key);
+      const json = JSON.stringify(state);
+      if (json === lastSyncedJson[b.key]) continue;
+      try {
+        fetch(SUPABASE_URL + '/rest/v1/app_state?on_conflict=key', {
+          method: 'POST',
+          headers: {
+            'apikey': SUPABASE_KEY,
+            'Authorization': 'Bearer ' + SUPABASE_KEY,
+            'Content-Type': 'application/json',
+            'Prefer': 'resolution=merge-duplicates',
+          },
+          body: JSON.stringify({ key: b.key, data: state, updated_at: new Date().toISOString() }),
+          keepalive: true,
+        }).catch(() => {});
+        lastSyncedJson[b.key] = json;
+      } catch (e) {}
+    }
+  }
+
+  // Initial sync: connect, pull each bucket's current remote state (or
+  // push local state up if the bucket is empty remotely), then subscribe
+  // to realtime updates so other devices' changes appear within ~1s.
+  async function initCloudSync() {
+    if (!window.supabase || !SUPABASE_URL || !SUPABASE_KEY) return;
+    if (SUPABASE_URL.indexOf('PASTE-') === 0 || SUPABASE_KEY.indexOf('PASTE-') === 0) return;
+    syncClient = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+
+    for (const b of SYNC_BUCKETS) {
+      try {
+        const { data, error } = await syncClient
+          .from('app_state').select('data').eq('key', b.key).maybeSingle();
+        if (!error && data && data.data && Object.keys(data.data).length > 0) {
+          lastSyncedJson[b.key] = JSON.stringify(data.data);
+          maybeApplyRemote(b.key, data.data);
+        } else if (Object.keys(collectBucket(b.key)).length > 0) {
+          schedulePush(b.key);
+        }
+      } catch (e) {}
+
+      syncClient.channel('app_state_' + b.key)
+        .on('postgres_changes', {
+          event: '*', schema: 'public', table: 'app_state', filter: 'key=eq.' + b.key,
+        }, (payload) => {
+          if (!payload.new || !payload.new.data) return;
+          const incoming = JSON.stringify(payload.new.data);
+          if (incoming === lastSyncedJson[b.key]) return; // echo of our own push
+          lastSyncedJson[b.key] = incoming;
+          maybeApplyRemote(b.key, payload.new.data);
+        })
+        .subscribe();
+    }
+
+    document.addEventListener('focusout', () => { setTimeout(applyPendingIfReady, 0); }, true);
+    window.addEventListener('pagehide', flushPushOnUnload);
+    window.addEventListener('beforeunload', flushPushOnUnload);
+    document.addEventListener('visibilitychange', () => { if (document.hidden) flushPushOnUnload(); });
   }
 
   // -------- Mobile lockdown helpers --------
@@ -554,10 +727,12 @@ body.topbar-modal-open {
     render();
     lockGestures();
     startModalLock();
+    initCloudSync();
 
-    // Re-render when localStorage changes from another tab/window OR when
-    // the page becomes visible (sync may have pulled in the background).
+    // Re-render when localStorage changes from another tab/window, when a
+    // cloud sync just landed, or when the page becomes visible again.
     window.addEventListener('storage', render);
+    window.addEventListener('dashboard-sync', render);
     window.addEventListener('focus', render);
     document.addEventListener('visibilitychange', () => { if (!document.hidden) render(); });
 
