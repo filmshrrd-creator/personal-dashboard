@@ -332,7 +332,7 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
 `;
 
   function injectStyleAndHTML() {
-    if (document.getElementById('topbar')) return; // already injected
+    if (document.getElementById('kairosSidebar')) return; // already injected
     const style = document.createElement('style');
     style.id = 'topbar-style';
     style.textContent = css;
@@ -340,28 +340,69 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
 
     const wrap = document.createElement('div');
     wrap.innerHTML = html.trim();
-    document.body.insertBefore(wrap.firstChild, document.body.firstChild);
-    document.body.classList.add('has-topbar-bottom-nav');
+    // html contains multiple top-level nodes (sidebar, mobile bar, mobile
+    // sheet) — insert each at the very start of body, preserving order.
+    Array.from(wrap.children).reverse().forEach((node) => {
+      document.body.insertBefore(node, document.body.firstChild);
+    });
+    document.body.classList.add('has-kairos-sidebar', 'has-kairos-bottom-nav');
   }
 
-  function wireMorePanel() {
-    const btn = document.getElementById('topbarMoreBtn');
-    const panel = document.getElementById('topbarMorePanel');
-    if (!btn || !panel) return;
+  function markActivePage() {
+    let path = window.location.pathname.split('/').pop();
+    if (!path) path = 'index.html';
+    document.querySelectorAll('[data-page]').forEach((el) => {
+      el.dataset.active = el.getAttribute('data-page') === path ? 'true' : 'false';
+    });
+  }
+
+  function wireGroupToggles() {
+    document.querySelectorAll('.kairos-nav-group').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-group');
+        const panel = document.querySelector('.kairos-nav-subitems[data-group-panel="' + key + '"]');
+        const willOpen = !panel.classList.contains('open');
+        panel.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', String(willOpen));
+        try {
+          const state = JSON.parse(localStorage.getItem('kairos:sidebar-groups') || '{}');
+          state[key] = willOpen;
+          localStorage.setItem('kairos:sidebar-groups', JSON.stringify(state));
+        } catch (e) {}
+      });
+    });
+    // Restore persisted open/closed state (defaults to open, matching the
+    // markup's initial `open`/aria-expanded="true").
+    try {
+      const state = JSON.parse(localStorage.getItem('kairos:sidebar-groups') || '{}');
+      Object.keys(state).forEach((key) => {
+        const btn = document.querySelector('.kairos-nav-group[data-group="' + key + '"]');
+        const panel = document.querySelector('.kairos-nav-subitems[data-group-panel="' + key + '"]');
+        if (!btn || !panel) return;
+        panel.classList.toggle('open', state[key]);
+        btn.setAttribute('aria-expanded', String(state[key]));
+      });
+    } catch (e) {}
+  }
+
+  function wireMobileSheet() {
+    const menuBtn = document.getElementById('kairosMobileMenuBtn');
+    const sheet = document.getElementById('kairosMobileSheet');
+    if (!menuBtn || !sheet) return;
 
     function close() {
-      panel.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
+      sheet.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
     }
     function toggle() {
-      const willOpen = !panel.classList.contains('open');
-      panel.classList.toggle('open', willOpen);
-      btn.setAttribute('aria-expanded', String(willOpen));
+      const willOpen = !sheet.classList.contains('open');
+      sheet.classList.toggle('open', willOpen);
+      menuBtn.setAttribute('aria-expanded', String(willOpen));
     }
 
-    btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
     document.addEventListener('click', (e) => {
-      if (!panel.contains(e.target) && e.target !== btn) close();
+      if (!sheet.contains(e.target) && e.target !== menuBtn) close();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
@@ -439,59 +480,31 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
     return { done, total };
   }
 
-  function classifyStatus(done, total) {
-    if (total === 0) return 'idle';
-    if (done >= total) return 'good';
-    if (done >= total * 0.5) return 'warn';
-    // Past 6pm and still under half → flag as missed
-    const h = new Date().getHours();
-    if (h >= 18 && done < total * 0.5) return 'miss';
-    return 'warn';
-  }
-
-  function setPillStatus(pillEl, status) {
-    pillEl.classList.remove('good', 'warn', 'miss');
-    if (status === 'warn' || status === 'miss') pillEl.classList.add(status);
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
   }
 
   function render() {
-    const goalsEl = document.getElementById('topbarGoals');
-    const stackEl = document.getElementById('topbarStack');
-    const waterEl = document.getElementById('topbarWater');
-    const uniEl = document.getElementById('topbarUni');
-    if (!goalsEl) return; // not injected yet
+    if (!document.getElementById('kairosSidebar')) return; // not injected yet
 
     const g = getGoalsProgress();
     const s = getStackProgress();
     const w = getWaterProgress();
     const u = getUniProgress();
 
-    document.getElementById('topbarGoalsCount').textContent =
-      g.total ? g.done + '/' + g.total : '0/0';
-    document.getElementById('topbarStackCount').textContent =
-      s.total ? s.done + '/' + s.total : '0/0';
-    document.getElementById('topbarWaterCount').textContent =
-      w.total ? w.done + '/' + w.total : '0/0';
-    document.getElementById('topbarUniCount').textContent =
-      u.total ? u.done + '/' + u.total : '0/0';
+    const goalsText = g.total ? g.done + '/' + g.total : '0/0';
+    const stackText = s.total ? s.done + '/' + s.total : '0/0';
+    const waterText = w.total ? w.done + '/' + w.total : '0/0';
+    const uniText = u.total ? u.done + '/' + u.total : '0/0';
 
-    setPillStatus(goalsEl, classifyStatus(g.done, g.total));
-    setPillStatus(stackEl, classifyStatus(s.done, s.total));
-    setPillStatus(waterEl, classifyStatus(w.done, w.total));
-    if (uniEl) uniEl.classList.remove('good', 'warn', 'miss');
-
-    // Surface a hint on the collapsed "More" trigger when something behind
-    // it needs attention, so tucking items away doesn't hide urgency too.
-    const moreBtn = document.getElementById('topbarMoreBtn');
-    const moreBadge = document.getElementById('topbarMoreBadge');
-    if (moreBtn && moreBadge) {
-      const gStatus = classifyStatus(g.done, g.total);
-      const sStatus = classifyStatus(s.done, s.total);
-      const missed = [g, s].reduce((n, x) => n + Math.max(0, x.total - x.done), 0);
-      const alert = gStatus === 'miss' || sStatus === 'miss';
-      moreBtn.classList.toggle('has-alert', alert);
-      moreBadge.textContent = missed > 0 ? String(missed) : '';
-    }
+    setText('topbarGoalsCount', goalsText);
+    setText('topbarGoalsCountMobile', goalsText);
+    setText('topbarStackCount', stackText);
+    setText('topbarStackCountMobile', stackText);
+    setText('topbarWaterCountFooter', waterText);
+    setText('topbarUniCount', uniText);
+    setText('topbarUniCountMobile', uniText);
   }
 
   // -------- Water +1 (works from any page) --------
@@ -515,11 +528,12 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
     try { localStorage.setItem('po_water_v1', JSON.stringify(state)); } catch (e) {}
     render();
 
-    const btn = document.getElementById('topbarWaterAdd');
-    if (btn) {
-      btn.classList.add('flash');
-      setTimeout(() => btn.classList.remove('flash'), 220);
-    }
+    ['topbarWaterAdd', 'kairosMobileWaterAdd'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 220);
+    });
   }
 
   // -------- Cloud sync (Supabase) --------
@@ -767,7 +781,11 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
     injectStyleAndHTML();
     const btn = document.getElementById('topbarWaterAdd');
     if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); addWater(); });
-    wireMorePanel();
+    const mobileBtn = document.getElementById('kairosMobileWaterAdd');
+    if (mobileBtn) mobileBtn.addEventListener('click', (e) => { e.preventDefault(); addWater(); });
+    markActivePage();
+    wireGroupToggles();
+    wireMobileSheet();
     render();
     lockGestures();
     startModalLock();
