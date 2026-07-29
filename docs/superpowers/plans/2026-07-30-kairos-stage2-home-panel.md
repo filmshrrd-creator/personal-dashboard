@@ -11,7 +11,7 @@
 ## Global Constraints
 
 - No test framework exists in this repo — every task's "test" step is a manual verification pass using the Browser pane tools, same as Stage 1.
-- Do not modify anything between the `// -------- Cloud sync (Supabase) --------` comment and `initCloudSync`'s closing brace in `topbar.js` — the one line this stage adds to the sync engine is the `kairos:inbox` matcher inside the existing `SYNC_BUCKETS` array definition, which sits ABOVE that protected region; do not touch anything below it.
+- Do not modify the cloud sync engine's push/pull/realtime logic (`collectBucket`, `applyRemoteBucket`, `pushBucketNow`, `initCloudSync`, and related functions in `topbar.js`) — this stage's one sync-related change is adding `kairos:inbox` to the existing `SYNC_BUCKETS` array's `goals` bucket matcher (which sits just after the `// -------- Cloud sync (Supabase) --------` comment, before those functions), and that edit is explicitly in scope for Task 3; nothing else in that file should change.
 - Reuse existing CSS classes where they already match the need: the inbox's text input and add button reuse `.gm-input`/`.gm-add` (already defined, used by the goal quick-add row) rather than introducing near-duplicate styles.
 - The hero panel's greeting/badge/subcopy must derive from EXISTING computed state (`updateDayRing()`'s phase logic, `renderFocus()`'s due-items count, today's goals list) — do not introduce a second, separate day-phase or deadline computation.
 - New design tokens needed for the media-frame hero treatment (glow shadow, mac-dot colors) are added as plain CSS values consistent with Stage 1's existing `--card-bg`/`--card-border`/`--r-lg` tokens — no renaming of existing tokens.
