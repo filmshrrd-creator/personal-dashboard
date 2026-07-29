@@ -376,7 +376,7 @@ Replace with:
 
 Find:
 ```html
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#0a0a0c">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 ```
 Replace with:
@@ -458,7 +458,7 @@ Replace with:
 
 Find:
 ```html
-<meta name="theme-color" content="#0a0a0b">
+<meta name="theme-color" content="#0a0a0c">
 <link rel="manifest" href="manifest.json">
 ```
 Replace with:
