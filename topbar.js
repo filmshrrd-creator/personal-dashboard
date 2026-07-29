@@ -256,56 +256,79 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
 `;
 
   // -------- HTML --------
-  // Only Home + Water (the one frequent, fast action) sit in the primary
-  // bar. Everything else (Goals detail, Stack, Gym, Finance, Uni) lives
-  // behind "More" — progressive disclosure so the bar reads as 3 things
-  // instead of 6 competing pills.
+  // Persistent sidebar (desktop) + bottom bar/sheet (mobile). Both are
+  // injected on every page since this script is shared; only pages that
+  // exist today are linked — future stages add more sub-items here.
   const html = `
-<header class="topbar" id="topbar" role="navigation" aria-label="Dashboard navigation">
-  <a href="index.html" class="topbar-home" id="topbarHome">
-    <span class="topbar-home-dot"></span>
-    <span>Dashboard</span>
-  </a>
-  <div class="topbar-water-wrap">
-    <a href="health.html#water" class="topbar-water-pill" id="topbarWater">
-      <span class="topbar-pill-dot"></span>
-      <span class="topbar-pill-count" id="topbarWaterCount">—/—</span>
+<aside class="kairos-sidebar" id="kairosSidebar" aria-label="Kairos navigation">
+  <a href="index.html" class="kairos-wordmark">KAIROS<span class="kairos-wordmark-underscore">_</span></a>
+  <nav class="kairos-nav">
+    <a href="index.html" class="kairos-nav-item" data-page="index.html">
+      <span class="kairos-nav-dot"></span> HOME
+      <span class="kairos-nav-count" id="topbarGoalsCount">—/—</span>
     </a>
-    <button class="topbar-water-add" id="topbarWaterAdd" aria-label="Log one drink" type="button">+</button>
-  </div>
-  <div class="topbar-more-wrap">
-    <button class="topbar-more-btn" id="topbarMoreBtn" type="button" aria-haspopup="true" aria-expanded="false">
-      <span>More</span>
-      <span class="topbar-more-badge" id="topbarMoreBadge"></span>
-      <span class="topbar-more-caret">▾</span>
+
+    <button type="button" class="kairos-nav-group" data-group="school" aria-expanded="true">
+      <span class="kairos-nav-caret">▸</span> SCHOOL
     </button>
-    <div class="topbar-more-panel" id="topbarMorePanel" role="menu">
-      <a href="index.html" class="topbar-more-row" id="topbarGoals" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Goals</span>
-        <span class="topbar-more-row-count" id="topbarGoalsCount">—/—</span>
-      </a>
-      <a href="health.html" class="topbar-more-row" id="topbarStack" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Daily Stack</span>
-        <span class="topbar-more-row-count" id="topbarStackCount">—/—</span>
-      </a>
-      <a href="gym.html" class="topbar-more-row" id="topbarGym" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Gym</span>
-      </a>
-      <a href="finance.html" class="topbar-more-row" id="topbarFinance" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Finance</span>
-      </a>
-      <a href="uni.html" class="topbar-more-row" id="topbarUni" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Uni Applications</span>
-        <span class="topbar-more-row-count" id="topbarUniCount">—/—</span>
+    <div class="kairos-nav-subitems open" data-group-panel="school">
+      <a href="uni.html" class="kairos-nav-subitem" data-page="uni.html">
+        Uni Applications
+        <span class="kairos-nav-count" id="topbarUniCount">—/—</span>
       </a>
     </div>
+
+    <button type="button" class="kairos-nav-group" data-group="health" aria-expanded="true">
+      <span class="kairos-nav-caret">▸</span> HEALTH
+    </button>
+    <div class="kairos-nav-subitems open" data-group-panel="health">
+      <a href="health.html" class="kairos-nav-subitem" data-page="health.html">
+        Daily Stack
+        <span class="kairos-nav-count" id="topbarStackCount">—/—</span>
+      </a>
+      <a href="po-water.html" class="kairos-nav-subitem" data-page="po-water.html">Water</a>
+      <a href="gym.html" class="kairos-nav-subitem" data-page="gym.html">Gym</a>
+    </div>
+
+    <a href="finance.html" class="kairos-nav-item" data-page="finance.html">
+      <span class="kairos-nav-dot"></span> FINANCE
+    </a>
+  </nav>
+  <div class="kairos-sidebar-footer">
+    <button type="button" class="kairos-water-quickadd" id="topbarWaterAdd" aria-label="Log one drink">
+      <span class="kairos-pill-dot"></span> Water <span id="topbarWaterCountFooter">—/—</span>
+      <span class="kairos-water-plus">+</span>
+    </button>
   </div>
+</aside>
+
+<header class="kairos-mobile-bar" id="kairosMobileBar">
+  <a href="index.html" class="kairos-mobile-home">KAIROS_</a>
+  <button type="button" class="kairos-mobile-water" id="kairosMobileWaterAdd" aria-label="Log one drink">
+    <span class="kairos-pill-dot"></span> +1
+  </button>
+  <button type="button" class="kairos-mobile-menu-btn" id="kairosMobileMenuBtn" aria-haspopup="true" aria-expanded="false">
+    Menu
+  </button>
 </header>
+
+<div class="kairos-mobile-sheet" id="kairosMobileSheet" role="menu">
+  <a href="index.html" class="kairos-mobile-sheet-row" data-page="index.html">
+    Home <span class="kairos-nav-count" id="topbarGoalsCountMobile">—/—</span>
+  </a>
+  <div class="kairos-mobile-sheet-heading">School</div>
+  <a href="uni.html" class="kairos-mobile-sheet-row" data-page="uni.html">
+    Uni Applications <span class="kairos-nav-count" id="topbarUniCountMobile">—/—</span>
+  </a>
+  <div class="kairos-mobile-sheet-heading">Health</div>
+  <a href="health.html" class="kairos-mobile-sheet-row" data-page="health.html">
+    Daily Stack <span class="kairos-nav-count" id="topbarStackCountMobile">—/—</span>
+  </a>
+  <a href="po-water.html" class="kairos-mobile-sheet-row" data-page="po-water.html">Water</a>
+  <a href="gym.html" class="kairos-mobile-sheet-row" data-page="gym.html">Gym</a>
+  <div class="kairos-mobile-sheet-heading">Finance</div>
+  <a href="finance.html" class="kairos-mobile-sheet-row" data-page="finance.html">Finance</a>
+</div>
 `;
 
   function injectStyleAndHTML() {
