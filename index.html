@@ -3,7 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#0a0a0c">
+<meta name="theme-color" content="#000000">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;600;700;800&family=JetBrains+Mono:wght@400;500;700&display=swap" rel="stylesheet">
 <link rel="manifest" href="manifest.json">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -14,29 +17,25 @@
 <script src="topbar.js" defer></script>
 <style>
 :root {
-  --text-primary: #FAFAFA;
-  --text-secondary: #B8B6B0;
-  --text-tertiary: #76746E;
+  --text-primary: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.7);
+  --text-tertiary: rgba(255, 255, 255, 0.34);
   --success: #6BE3A4;
   --warning: #F2C063;
   --danger: #FF6B6B;
-  --accent: #E8896A;
-  --font: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
-  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --accent: #FF6D00;
+  --accent-label: #FF8C42;
+  --font: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
 
-  /* Elevated-glass surface system — a true #000 reads harsh over long
-     sessions, so the base is lifted a touch and cards get a hairline
-     edge-light instead of relying on blur alone for separation. */
-  --bg: #0a0a0c;
-  --card-bg: rgba(255, 255, 255, 0.045);
-  --card-bg-hover: rgba(255, 255, 255, 0.065);
-  --card-border: rgba(255, 255, 255, 0.075);
+  --bg: #000000;
+  --card-bg: rgba(10, 10, 12, 0.85);
+  --card-bg-hover: rgba(20, 20, 24, 0.9);
+  --card-border: rgba(255, 255, 255, 0.06);
 
-  /* One radius + spacing scale reused everywhere so every card, pill,
-     and input reads as the same system rather than one-off values. */
-  --r-lg: 20px;
-  --r-md: 14px;
-  --r-sm: 10px;
+  --r-lg: 14px;
+  --r-md: 10px;
+  --r-sm: 8px;
   --sp-2: 8px;
   --sp-3: 12px;
   --sp-4: 16px;
@@ -64,7 +63,7 @@ body::before {
   content: '';
   position: fixed; inset: 0;
   background:
-    radial-gradient(circle at 82% 14%, rgba(232, 137, 106, 0.14), transparent 45%),
+    radial-gradient(circle at 82% 14%, rgba(255, 109, 0, 0.14), transparent 45%),
     radial-gradient(circle at 18% 90%, rgba(180, 180, 200, 0.06), transparent 50%);
   filter: blur(40px);
   pointer-events: none;

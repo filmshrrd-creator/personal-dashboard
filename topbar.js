@@ -21,184 +21,210 @@
 
   // -------- CSS --------
   const css = `
-.topbar {
-  position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) 14px 10px;
-  /* Fully opaque so each page's body background can't bleed through
-     and tint the bar a different color. Matches the dashboard's base
-     dark background so the bar feels continuous with the page chrome. */
-  background: #0a0a0b;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-}
 
-/* Home is the only always-visible destination pill — everything else
-   lives behind "More" so the primary bar reads as 3 things, not 6. */
-.topbar-home {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px;
-  border-radius: 11px;
-  text-decoration: none;
-  color: #FAFAFA;
-  font-size: 13px; font-weight: 700;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s;
-}
-.topbar-home:hover { background: rgba(255, 255, 255, 0.05); }
-.topbar-home-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #6ee7b7; flex-shrink: 0;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-.topbar-pill-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #6ee7b7; flex-shrink: 0;
-}
-.warn .topbar-pill-dot { background: #fbbf24; }
-.miss .topbar-pill-dot {
-  background: #ff8a8a;
-  animation: topbar-miss-pulse 1.6s ease-in-out infinite;
-}
-@keyframes topbar-miss-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
-  50%      { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
-}
-
-.topbar-water-wrap {
-  flex: 0 0 auto;
-  display: flex;
-}
-.topbar-water-pill {
-  min-width: 0;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 8px 10px;
-  background: rgba(125, 211, 252, 0.07);
-  border: 1px solid rgba(125, 211, 252, 0.14);
-  border-right: none;
-  border-radius: 11px 0 0 11px;
-  text-decoration: none;
-  color: #FAFAFA;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s;
-}
-.topbar-water-pill:hover { background: rgba(125, 211, 252, 0.12); }
-.topbar-water-pill .topbar-pill-dot { background: #7DD3FC; }
-.topbar-pill-count {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 12px; font-weight: 700;
-  color: #FAFAFA;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.topbar-water-add {
-  flex: 0 0 auto;
-  min-width: 44px; min-height: 44px;
-  border: 1px solid rgba(125, 211, 252, 0.14);
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.22), rgba(110, 231, 183, 0.22));
-  color: #FFFFFF;
-  font-family: inherit; font-size: 17px; font-weight: 700;
-  cursor: pointer;
-  border-radius: 0 11px 11px 0;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, transform 0.10s;
-}
-.topbar-water-add:hover {
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.34), rgba(110, 231, 183, 0.34));
-}
-.topbar-water-add:active { transform: scale(0.94); }
-.topbar-water-add.flash {
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.65), rgba(110, 231, 183, 0.65));
-}
-
-/* -------- More: everything else, tucked behind one trigger -------- */
-.topbar-more-wrap { margin-left: auto; position: relative; flex: 0 0 auto; }
-.topbar-more-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  min-height: 40px;
-  padding: 8px 13px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 11px;
-  color: #FAFAFA;
-  font-family: inherit; font-size: 12.5px; font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, border-color 0.15s;
-}
-.topbar-more-btn:hover { background: rgba(255, 255, 255, 0.07); }
-.topbar-more-btn .topbar-more-caret { font-size: 9px; opacity: 0.6; transition: transform 0.15s; }
-.topbar-more-btn[aria-expanded="true"] .topbar-more-caret { transform: rotate(180deg); }
-.topbar-more-btn .topbar-more-badge {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 10.5px; font-weight: 700; color: #F2C063;
-  background: rgba(242, 192, 99, 0.14);
-  border-radius: 999px; padding: 1px 6px;
-  display: none;
-}
-.topbar-more-btn.has-alert .topbar-more-badge { display: inline-block; }
-
-.topbar-more-panel {
-  position: absolute; top: calc(100% + 8px); right: 0;
+.kairos-sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
   width: 240px;
-  background: rgba(14, 14, 16, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 6px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  display: flex; flex-direction: column;
+  padding: 20px 14px;
+  background: rgba(10, 10, 12, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(20px);
-  display: none;
-  flex-direction: column;
-  gap: 2px;
+  -webkit-backdrop-filter: blur(20px);
+  overflow-y: auto;
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-.topbar-more-panel.open { display: flex; }
-.topbar-more-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 11px;
-  border-radius: 9px;
-  text-decoration: none;
-  color: #FAFAFA;
-  font-size: 13px; font-weight: 600;
+.kairos-wordmark {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FF8C42;
+  padding: 6px 10px 20px;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.12s;
+  text-decoration: none;
+  display: block;
 }
-.topbar-more-row:hover { background: rgba(255, 255, 255, 0.06); }
-.topbar-more-row-label { flex: 1; min-width: 0; }
-.topbar-more-row-count {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.55);
+.kairos-wordmark-underscore { color: rgba(255, 140, 66, 0.5); }
+
+.kairos-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+
+.kairos-nav-item, .kairos-nav-group {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none; background: none; cursor: pointer;
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.kairos-nav-item:hover, .kairos-nav-group:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+}
+.kairos-nav-item[data-active="true"] {
+  background: rgba(255, 109, 0, 0.10);
+  color: #FF6D00;
+}
+.kairos-nav-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: 0.6; flex-shrink: 0;
+}
+.kairos-nav-item[data-active="true"] .kairos-nav-dot { opacity: 1; }
+.kairos-nav-count {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.8;
 }
 
-@media (max-width: 480px) {
-  /* Bottom tab bar on phones: fixed, thumb-reachable, large tap targets.
-     Body gets bottom padding (below) so page content never sits under it. */
-  .topbar {
-    position: fixed; top: auto; bottom: 0; left: 0; right: 0;
-    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    border-bottom: none;
-    justify-content: space-between;
-  }
-  .topbar-home { padding: 6px 10px; min-height: 44px; }
-  .topbar-water-pill { padding: 6px 9px; min-height: 44px; }
-  .topbar-more-btn { min-height: 44px; }
-  .topbar-more-panel { top: auto; bottom: calc(100% + 8px); right: 0; }
-  body.has-topbar-bottom-nav { padding-bottom: 76px; }
+.kairos-nav-caret {
+  display: inline-block;
+  font-size: 9px;
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.kairos-nav-group[aria-expanded="true"] .kairos-nav-caret { transform: rotate(90deg); }
+
+.kairos-nav-subitems {
+  display: flex; flex-direction: column; gap: 1px;
+  padding-left: 20px;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.2s ease;
+}
+.kairos-nav-subitems.open { max-height: 240px; }
+.kairos-nav-subitem {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px; font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+  border-radius: 7px;
+  transition: background 0.15s, color 0.15s;
+}
+.kairos-nav-subitem:hover { background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.8); }
+.kairos-nav-subitem[data-active="true"] { color: #FF6D00; background: rgba(255, 109, 0, 0.08); }
+.kairos-nav-subitem .kairos-nav-count { font-family: "JetBrains Mono", monospace; font-size: 10.5px; }
+
+.kairos-sidebar-footer { padding-top: 12px; margin-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.kairos-water-quickadd {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(125, 211, 252, 0.06);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+.kairos-water-quickadd:hover { background: rgba(125, 211, 252, 0.12); }
+.kairos-water-quickadd.flash, .kairos-mobile-water.flash { background: rgba(125, 211, 252, 0.28); }
+.kairos-water-quickadd .kairos-pill-dot, .kairos-mobile-water .kairos-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #7DD3FC; flex-shrink: 0; }
+.kairos-water-plus {
+  margin-left: auto;
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 5px;
+  background: rgba(125, 211, 252, 0.18);
+  font-size: 13px; font-weight: 700;
+  color: #fff;
 }
 
-/* === Global mobile lockdown ===
-   1) Hide the right-side scrollbar on phones (iOS uses overlay scrollbars anyway).
-   2) Stop iOS auto-text-size-adjust.
-   3) touch-action: pan-y prevents pinch-zoom while still allowing vertical scroll.
-   4) overscroll-behavior on every common modal class stops scroll chaining —
-      scrolling inside a settings popup won't drag the page behind it.
-   5) When body has .topbar-modal-open, the page can't scroll at all (locked).
-*/
-html, body {
-  -webkit-text-size-adjust: 100%;
+body.has-kairos-sidebar { padding-left: 240px; }
+
+/* -------- Mobile: bottom bar + slide-up sheet, replaces the sidebar -------- */
+.kairos-mobile-bar {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  align-items: center; justify-content: space-between;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  background: rgba(10, 10, 12, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  font-family: "JetBrains Mono", monospace;
 }
+.kairos-mobile-home {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 6px 10px;
+  color: #FF8C42;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  text-decoration: none;
+}
+.kairos-mobile-water {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 12px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(125, 211, 252, 0.08);
+  border-radius: 10px;
+  color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer;
+}
+.kairos-mobile-menu-btn {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  color: #fff; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kairos-mobile-sheet {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  max-height: 75vh; overflow-y: auto;
+  padding: 10px 10px max(20px, env(safe-area-inset-bottom));
+  background: rgba(10, 10, 12, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px 18px 0 0;
+  backdrop-filter: blur(24px);
+}
+.kairos-mobile-sheet.open { display: block; }
+.kairos-mobile-sheet-heading {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  padding: 14px 12px 6px;
+}
+.kairos-mobile-sheet-row {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 8px 12px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-family: "Onest", sans-serif;
+  font-size: 14px; font-weight: 500;
+  border-radius: 9px;
+}
+.kairos-mobile-sheet-row:hover { background: rgba(255, 255, 255, 0.05); }
+.kairos-mobile-sheet-row[data-active="true"] { color: #FF6D00; background: rgba(255, 109, 0, 0.08); }
+.kairos-mobile-sheet-row .kairos-nav-count {
+  margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 11px; opacity: 0.7;
+}
+
+@media (max-width: 860px) {
+  .kairos-sidebar { display: none; }
+  .kairos-mobile-bar { display: flex; }
+  body.has-kairos-sidebar { padding-left: 0; }
+  body.has-kairos-bottom-nav { padding-bottom: 76px; }
+}
+
+/* -------- Global mobile lockdown (unchanged behavior from before) -------- */
+html, body { -webkit-text-size-adjust: 100%; }
 @media (max-width: 768px) {
   html { touch-action: pan-y; }
   ::-webkit-scrollbar { width: 0; height: 0; display: none; }
@@ -207,13 +233,7 @@ html, body {
 .modal-bg, .modal, .po-modal-bg, .po-modal, .wt-overlay, .wt-viewer {
   overscroll-behavior: contain;
 }
-body.topbar-modal-open {
-  overflow: hidden;
-  touch-action: none;
-}
-/* On phones, blow the modals up to full screen and let them be the only
-   scrolling element. Way less "is this scrolling the page or the modal?"
-   confusion. */
+body.topbar-modal-open { overflow: hidden; touch-action: none; }
 @media (max-width: 480px) {
   .modal-bg, .po-modal-bg {
     padding: 0 !important;
@@ -235,60 +255,83 @@ body.topbar-modal-open {
 `;
 
   // -------- HTML --------
-  // Only Home + Water (the one frequent, fast action) sit in the primary
-  // bar. Everything else (Goals detail, Stack, Gym, Finance, Uni) lives
-  // behind "More" — progressive disclosure so the bar reads as 3 things
-  // instead of 6 competing pills.
+  // Persistent sidebar (desktop) + bottom bar/sheet (mobile). Both are
+  // injected on every page since this script is shared; only pages that
+  // exist today are linked — future stages add more sub-items here.
   const html = `
-<header class="topbar" id="topbar" role="navigation" aria-label="Dashboard navigation">
-  <a href="index.html" class="topbar-home" id="topbarHome">
-    <span class="topbar-home-dot"></span>
-    <span>Dashboard</span>
-  </a>
-  <div class="topbar-water-wrap">
-    <a href="health.html#water" class="topbar-water-pill" id="topbarWater">
-      <span class="topbar-pill-dot"></span>
-      <span class="topbar-pill-count" id="topbarWaterCount">—/—</span>
+<aside class="kairos-sidebar" id="kairosSidebar" aria-label="Kairos navigation">
+  <a href="index.html" class="kairos-wordmark">KAIROS<span class="kairos-wordmark-underscore">_</span></a>
+  <nav class="kairos-nav">
+    <a href="index.html" class="kairos-nav-item" data-page="index.html">
+      <span class="kairos-nav-dot"></span> HOME
+      <span class="kairos-nav-count" id="topbarGoalsCount">—/—</span>
     </a>
-    <button class="topbar-water-add" id="topbarWaterAdd" aria-label="Log one drink" type="button">+</button>
-  </div>
-  <div class="topbar-more-wrap">
-    <button class="topbar-more-btn" id="topbarMoreBtn" type="button" aria-haspopup="true" aria-expanded="false">
-      <span>More</span>
-      <span class="topbar-more-badge" id="topbarMoreBadge"></span>
-      <span class="topbar-more-caret">▾</span>
+
+    <button type="button" class="kairos-nav-group" data-group="school" aria-expanded="true">
+      <span class="kairos-nav-caret">▸</span> SCHOOL
     </button>
-    <div class="topbar-more-panel" id="topbarMorePanel" role="menu">
-      <a href="index.html" class="topbar-more-row" id="topbarGoals" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Goals</span>
-        <span class="topbar-more-row-count" id="topbarGoalsCount">—/—</span>
-      </a>
-      <a href="health.html" class="topbar-more-row" id="topbarStack" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Daily Stack</span>
-        <span class="topbar-more-row-count" id="topbarStackCount">—/—</span>
-      </a>
-      <a href="gym.html" class="topbar-more-row" id="topbarGym" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Gym</span>
-      </a>
-      <a href="finance.html" class="topbar-more-row" id="topbarFinance" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Finance</span>
-      </a>
-      <a href="uni.html" class="topbar-more-row" id="topbarUni" role="menuitem">
-        <span class="topbar-pill-dot"></span>
-        <span class="topbar-more-row-label">Uni Applications</span>
-        <span class="topbar-more-row-count" id="topbarUniCount">—/—</span>
+    <div class="kairos-nav-subitems open" data-group-panel="school">
+      <a href="uni.html" class="kairos-nav-subitem" data-page="uni.html">
+        Uni Applications
+        <span class="kairos-nav-count" id="topbarUniCount">—/—</span>
       </a>
     </div>
+
+    <button type="button" class="kairos-nav-group" data-group="health" aria-expanded="true">
+      <span class="kairos-nav-caret">▸</span> HEALTH
+    </button>
+    <div class="kairos-nav-subitems open" data-group-panel="health">
+      <a href="health.html" class="kairos-nav-subitem" data-page="health.html">
+        Daily Stack
+        <span class="kairos-nav-count" id="topbarStackCount">—/—</span>
+      </a>
+      <a href="po-water.html" class="kairos-nav-subitem" data-page="po-water.html">Water</a>
+      <a href="gym.html" class="kairos-nav-subitem" data-page="gym.html">Gym</a>
+    </div>
+
+    <a href="finance.html" class="kairos-nav-item" data-page="finance.html">
+      <span class="kairos-nav-dot"></span> FINANCE
+    </a>
+  </nav>
+  <div class="kairos-sidebar-footer">
+    <button type="button" class="kairos-water-quickadd" id="topbarWaterAdd" aria-label="Log one drink">
+      <span class="kairos-pill-dot"></span> Water <span id="topbarWaterCountFooter">—/—</span>
+      <span class="kairos-water-plus">+</span>
+    </button>
   </div>
+</aside>
+
+<header class="kairos-mobile-bar" id="kairosMobileBar">
+  <a href="index.html" class="kairos-mobile-home">KAIROS_</a>
+  <button type="button" class="kairos-mobile-water" id="kairosMobileWaterAdd" aria-label="Log one drink">
+    <span class="kairos-pill-dot"></span> +1
+  </button>
+  <button type="button" class="kairos-mobile-menu-btn" id="kairosMobileMenuBtn" aria-haspopup="true" aria-expanded="false">
+    Menu
+  </button>
 </header>
+
+<div class="kairos-mobile-sheet" id="kairosMobileSheet" role="menu">
+  <a href="index.html" class="kairos-mobile-sheet-row" data-page="index.html">
+    Home <span class="kairos-nav-count" id="topbarGoalsCountMobile">—/—</span>
+  </a>
+  <div class="kairos-mobile-sheet-heading">School</div>
+  <a href="uni.html" class="kairos-mobile-sheet-row" data-page="uni.html">
+    Uni Applications <span class="kairos-nav-count" id="topbarUniCountMobile">—/—</span>
+  </a>
+  <div class="kairos-mobile-sheet-heading">Health</div>
+  <a href="health.html" class="kairos-mobile-sheet-row" data-page="health.html">
+    Daily Stack <span class="kairos-nav-count" id="topbarStackCountMobile">—/—</span>
+  </a>
+  <a href="po-water.html" class="kairos-mobile-sheet-row" data-page="po-water.html">Water</a>
+  <a href="gym.html" class="kairos-mobile-sheet-row" data-page="gym.html">Gym</a>
+  <div class="kairos-mobile-sheet-heading">Finance</div>
+  <a href="finance.html" class="kairos-mobile-sheet-row" data-page="finance.html">Finance</a>
+</div>
 `;
 
   function injectStyleAndHTML() {
-    if (document.getElementById('topbar')) return; // already injected
+    if (document.getElementById('kairosSidebar')) return; // already injected
     const style = document.createElement('style');
     style.id = 'topbar-style';
     style.textContent = css;
@@ -296,28 +339,69 @@ body.topbar-modal-open {
 
     const wrap = document.createElement('div');
     wrap.innerHTML = html.trim();
-    document.body.insertBefore(wrap.firstChild, document.body.firstChild);
-    document.body.classList.add('has-topbar-bottom-nav');
+    // html contains multiple top-level nodes (sidebar, mobile bar, mobile
+    // sheet) — insert each at the very start of body, preserving order.
+    Array.from(wrap.children).reverse().forEach((node) => {
+      document.body.insertBefore(node, document.body.firstChild);
+    });
+    document.body.classList.add('has-kairos-sidebar', 'has-kairos-bottom-nav');
   }
 
-  function wireMorePanel() {
-    const btn = document.getElementById('topbarMoreBtn');
-    const panel = document.getElementById('topbarMorePanel');
-    if (!btn || !panel) return;
+  function markActivePage() {
+    let path = window.location.pathname.split('/').pop();
+    if (!path) path = 'index.html';
+    document.querySelectorAll('[data-page]').forEach((el) => {
+      el.dataset.active = el.getAttribute('data-page') === path ? 'true' : 'false';
+    });
+  }
+
+  function wireGroupToggles() {
+    document.querySelectorAll('.kairos-nav-group').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const key = btn.getAttribute('data-group');
+        const panel = document.querySelector('.kairos-nav-subitems[data-group-panel="' + key + '"]');
+        const willOpen = !panel.classList.contains('open');
+        panel.classList.toggle('open', willOpen);
+        btn.setAttribute('aria-expanded', String(willOpen));
+        try {
+          const state = JSON.parse(localStorage.getItem('kairos:sidebar-groups') || '{}');
+          state[key] = willOpen;
+          localStorage.setItem('kairos:sidebar-groups', JSON.stringify(state));
+        } catch (e) {}
+      });
+    });
+    // Restore persisted open/closed state (defaults to open, matching the
+    // markup's initial `open`/aria-expanded="true").
+    try {
+      const state = JSON.parse(localStorage.getItem('kairos:sidebar-groups') || '{}');
+      Object.keys(state).forEach((key) => {
+        const btn = document.querySelector('.kairos-nav-group[data-group="' + key + '"]');
+        const panel = document.querySelector('.kairos-nav-subitems[data-group-panel="' + key + '"]');
+        if (!btn || !panel) return;
+        panel.classList.toggle('open', state[key]);
+        btn.setAttribute('aria-expanded', String(state[key]));
+      });
+    } catch (e) {}
+  }
+
+  function wireMobileSheet() {
+    const menuBtn = document.getElementById('kairosMobileMenuBtn');
+    const sheet = document.getElementById('kairosMobileSheet');
+    if (!menuBtn || !sheet) return;
 
     function close() {
-      panel.classList.remove('open');
-      btn.setAttribute('aria-expanded', 'false');
+      sheet.classList.remove('open');
+      menuBtn.setAttribute('aria-expanded', 'false');
     }
     function toggle() {
-      const willOpen = !panel.classList.contains('open');
-      panel.classList.toggle('open', willOpen);
-      btn.setAttribute('aria-expanded', String(willOpen));
+      const willOpen = !sheet.classList.contains('open');
+      sheet.classList.toggle('open', willOpen);
+      menuBtn.setAttribute('aria-expanded', String(willOpen));
     }
 
-    btn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
+    menuBtn.addEventListener('click', (e) => { e.stopPropagation(); toggle(); });
     document.addEventListener('click', (e) => {
-      if (!panel.contains(e.target) && e.target !== btn) close();
+      if (!sheet.contains(e.target) && e.target !== menuBtn) close();
     });
     document.addEventListener('keydown', (e) => { if (e.key === 'Escape') close(); });
   }
@@ -395,59 +479,31 @@ body.topbar-modal-open {
     return { done, total };
   }
 
-  function classifyStatus(done, total) {
-    if (total === 0) return 'idle';
-    if (done >= total) return 'good';
-    if (done >= total * 0.5) return 'warn';
-    // Past 6pm and still under half → flag as missed
-    const h = new Date().getHours();
-    if (h >= 18 && done < total * 0.5) return 'miss';
-    return 'warn';
-  }
-
-  function setPillStatus(pillEl, status) {
-    pillEl.classList.remove('good', 'warn', 'miss');
-    if (status === 'warn' || status === 'miss') pillEl.classList.add(status);
+  function setText(id, text) {
+    const el = document.getElementById(id);
+    if (el) el.textContent = text;
   }
 
   function render() {
-    const goalsEl = document.getElementById('topbarGoals');
-    const stackEl = document.getElementById('topbarStack');
-    const waterEl = document.getElementById('topbarWater');
-    const uniEl = document.getElementById('topbarUni');
-    if (!goalsEl) return; // not injected yet
+    if (!document.getElementById('kairosSidebar')) return; // not injected yet
 
     const g = getGoalsProgress();
     const s = getStackProgress();
     const w = getWaterProgress();
     const u = getUniProgress();
 
-    document.getElementById('topbarGoalsCount').textContent =
-      g.total ? g.done + '/' + g.total : '0/0';
-    document.getElementById('topbarStackCount').textContent =
-      s.total ? s.done + '/' + s.total : '0/0';
-    document.getElementById('topbarWaterCount').textContent =
-      w.total ? w.done + '/' + w.total : '0/0';
-    document.getElementById('topbarUniCount').textContent =
-      u.total ? u.done + '/' + u.total : '0/0';
+    const goalsText = g.total ? g.done + '/' + g.total : '0/0';
+    const stackText = s.total ? s.done + '/' + s.total : '0/0';
+    const waterText = w.total ? w.done + '/' + w.total : '0/0';
+    const uniText = u.total ? u.done + '/' + u.total : '0/0';
 
-    setPillStatus(goalsEl, classifyStatus(g.done, g.total));
-    setPillStatus(stackEl, classifyStatus(s.done, s.total));
-    setPillStatus(waterEl, classifyStatus(w.done, w.total));
-    if (uniEl) uniEl.classList.remove('good', 'warn', 'miss');
-
-    // Surface a hint on the collapsed "More" trigger when something behind
-    // it needs attention, so tucking items away doesn't hide urgency too.
-    const moreBtn = document.getElementById('topbarMoreBtn');
-    const moreBadge = document.getElementById('topbarMoreBadge');
-    if (moreBtn && moreBadge) {
-      const gStatus = classifyStatus(g.done, g.total);
-      const sStatus = classifyStatus(s.done, s.total);
-      const missed = [g, s].reduce((n, x) => n + Math.max(0, x.total - x.done), 0);
-      const alert = gStatus === 'miss' || sStatus === 'miss';
-      moreBtn.classList.toggle('has-alert', alert);
-      moreBadge.textContent = missed > 0 ? String(missed) : '';
-    }
+    setText('topbarGoalsCount', goalsText);
+    setText('topbarGoalsCountMobile', goalsText);
+    setText('topbarStackCount', stackText);
+    setText('topbarStackCountMobile', stackText);
+    setText('topbarWaterCountFooter', waterText);
+    setText('topbarUniCount', uniText);
+    setText('topbarUniCountMobile', uniText);
   }
 
   // -------- Water +1 (works from any page) --------
@@ -471,11 +527,12 @@ body.topbar-modal-open {
     try { localStorage.setItem('po_water_v1', JSON.stringify(state)); } catch (e) {}
     render();
 
-    const btn = document.getElementById('topbarWaterAdd');
-    if (btn) {
-      btn.classList.add('flash');
-      setTimeout(() => btn.classList.remove('flash'), 220);
-    }
+    ['topbarWaterAdd', 'kairosMobileWaterAdd'].forEach((id) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.classList.add('flash');
+      setTimeout(() => el.classList.remove('flash'), 220);
+    });
   }
 
   // -------- Cloud sync (Supabase) --------
@@ -723,7 +780,11 @@ body.topbar-modal-open {
     injectStyleAndHTML();
     const btn = document.getElementById('topbarWaterAdd');
     if (btn) btn.addEventListener('click', (e) => { e.preventDefault(); addWater(); });
-    wireMorePanel();
+    const mobileBtn = document.getElementById('kairosMobileWaterAdd');
+    if (mobileBtn) mobileBtn.addEventListener('click', (e) => { e.preventDefault(); addWater(); });
+    markActivePage();
+    wireGroupToggles();
+    wireMobileSheet();
     render();
     lockGestures();
     startModalLock();
