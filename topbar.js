@@ -21,184 +21,211 @@
 
   // -------- CSS --------
   const css = `
-.topbar {
-  position: sticky; top: 0; z-index: 40;
-  display: flex; align-items: center; gap: 8px;
-  padding: max(10px, env(safe-area-inset-top)) 14px 10px;
-  /* Fully opaque so each page's body background can't bleed through
-     and tint the bar a different color. Matches the dashboard's base
-     dark background so the bar feels continuous with the page chrome. */
-  background: #0a0a0b;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-  font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
-}
 
-/* Home is the only always-visible destination pill — everything else
-   lives behind "More" so the primary bar reads as 3 things, not 6. */
-.topbar-home {
-  display: inline-flex; align-items: center; gap: 8px;
-  padding: 8px 12px;
-  border-radius: 11px;
-  text-decoration: none;
-  color: #FAFAFA;
-  font-size: 13px; font-weight: 700;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s;
-}
-.topbar-home:hover { background: rgba(255, 255, 255, 0.05); }
-.topbar-home-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #6ee7b7; flex-shrink: 0;
-}
+*, *::before, *::after { box-sizing: border-box; }
 
-.topbar-pill-dot {
-  width: 7px; height: 7px; border-radius: 50%;
-  background: #6ee7b7; flex-shrink: 0;
-}
-.warn .topbar-pill-dot { background: #fbbf24; }
-.miss .topbar-pill-dot {
-  background: #ff8a8a;
-  animation: topbar-miss-pulse 1.6s ease-in-out infinite;
-}
-@keyframes topbar-miss-pulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.5); }
-  50%      { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
-}
-
-.topbar-water-wrap {
-  flex: 0 0 auto;
-  display: flex;
-}
-.topbar-water-pill {
-  min-width: 0;
-  display: inline-flex; align-items: center; gap: 7px;
-  padding: 8px 10px;
-  background: rgba(125, 211, 252, 0.07);
-  border: 1px solid rgba(125, 211, 252, 0.14);
-  border-right: none;
-  border-radius: 11px 0 0 11px;
-  text-decoration: none;
-  color: #FAFAFA;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s;
-}
-.topbar-water-pill:hover { background: rgba(125, 211, 252, 0.12); }
-.topbar-water-pill .topbar-pill-dot { background: #7DD3FC; }
-.topbar-pill-count {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 12px; font-weight: 700;
-  color: #FAFAFA;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-.topbar-water-add {
-  flex: 0 0 auto;
-  min-width: 44px; min-height: 44px;
-  border: 1px solid rgba(125, 211, 252, 0.14);
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.22), rgba(110, 231, 183, 0.22));
-  color: #FFFFFF;
-  font-family: inherit; font-size: 17px; font-weight: 700;
-  cursor: pointer;
-  border-radius: 0 11px 11px 0;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, transform 0.10s;
-}
-.topbar-water-add:hover {
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.34), rgba(110, 231, 183, 0.34));
-}
-.topbar-water-add:active { transform: scale(0.94); }
-.topbar-water-add.flash {
-  background: linear-gradient(180deg, rgba(125, 211, 252, 0.65), rgba(110, 231, 183, 0.65));
-}
-
-/* -------- More: everything else, tucked behind one trigger -------- */
-.topbar-more-wrap { margin-left: auto; position: relative; flex: 0 0 auto; }
-.topbar-more-btn {
-  display: inline-flex; align-items: center; gap: 5px;
-  min-height: 40px;
-  padding: 8px 13px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 11px;
-  color: #FAFAFA;
-  font-family: inherit; font-size: 12.5px; font-weight: 700;
-  letter-spacing: 0.02em;
-  cursor: pointer;
-  -webkit-tap-highlight-color: transparent;
-  transition: background 0.15s, border-color 0.15s;
-}
-.topbar-more-btn:hover { background: rgba(255, 255, 255, 0.07); }
-.topbar-more-btn .topbar-more-caret { font-size: 9px; opacity: 0.6; transition: transform 0.15s; }
-.topbar-more-btn[aria-expanded="true"] .topbar-more-caret { transform: rotate(180deg); }
-.topbar-more-btn .topbar-more-badge {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 10.5px; font-weight: 700; color: #F2C063;
-  background: rgba(242, 192, 99, 0.14);
-  border-radius: 999px; padding: 1px 6px;
-  display: none;
-}
-.topbar-more-btn.has-alert .topbar-more-badge { display: inline-block; }
-
-.topbar-more-panel {
-  position: absolute; top: calc(100% + 8px); right: 0;
+.kairos-sidebar {
+  position: fixed; top: 0; left: 0; bottom: 0; z-index: 50;
   width: 240px;
-  background: rgba(14, 14, 16, 0.98);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 14px;
-  padding: 6px;
-  box-shadow: 0 20px 50px rgba(0,0,0,0.55);
+  display: flex; flex-direction: column;
+  padding: 20px 14px;
+  background: rgba(10, 10, 12, 0.94);
+  border-right: 1px solid rgba(255, 255, 255, 0.06);
   backdrop-filter: blur(20px);
-  display: none;
-  flex-direction: column;
-  gap: 2px;
+  -webkit-backdrop-filter: blur(20px);
+  overflow-y: auto;
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
 }
-.topbar-more-panel.open { display: flex; }
-.topbar-more-row {
-  display: flex; align-items: center; gap: 10px;
-  padding: 10px 11px;
-  border-radius: 9px;
-  text-decoration: none;
-  color: #FAFAFA;
-  font-size: 13px; font-weight: 600;
+.kairos-wordmark {
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
+  font-size: 15px; font-weight: 700;
+  letter-spacing: 0.04em;
+  color: #FF8C42;
+  padding: 6px 10px 20px;
   -webkit-tap-highlight-color: transparent;
-  transition: background 0.12s;
+  text-decoration: none;
+  display: block;
 }
-.topbar-more-row:hover { background: rgba(255, 255, 255, 0.06); }
-.topbar-more-row-label { flex: 1; min-width: 0; }
-.topbar-more-row-count {
-  font-family: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
-  font-size: 11px; font-weight: 700; color: rgba(255,255,255,0.55);
+.kairos-wordmark-underscore { color: rgba(255, 140, 66, 0.5); }
+
+.kairos-nav { display: flex; flex-direction: column; gap: 2px; flex: 1; }
+
+.kairos-nav-item, .kairos-nav-group {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: none; background: none; cursor: pointer;
+  font-family: "JetBrains Mono", "Fira Code", "Cascadia Code", "Courier New", monospace;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.12em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.5);
+  text-decoration: none;
+  border-radius: 8px;
+  transition: background 0.15s, color 0.15s;
+  -webkit-tap-highlight-color: transparent;
+}
+.kairos-nav-item:hover, .kairos-nav-group:hover {
+  background: rgba(255, 255, 255, 0.04);
+  color: rgba(255, 255, 255, 0.85);
+}
+.kairos-nav-item[data-active="true"] {
+  background: rgba(255, 109, 0, 0.10);
+  color: #FF6D00;
+}
+.kairos-nav-dot {
+  width: 5px; height: 5px; border-radius: 50%;
+  background: currentColor; opacity: 0.6; flex-shrink: 0;
+}
+.kairos-nav-item[data-active="true"] .kairos-nav-dot { opacity: 1; }
+.kairos-nav-count {
+  margin-left: auto;
   font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  opacity: 0.8;
 }
 
-@media (max-width: 480px) {
-  /* Bottom tab bar on phones: fixed, thumb-reachable, large tap targets.
-     Body gets bottom padding (below) so page content never sits under it. */
-  .topbar {
-    position: fixed; top: auto; bottom: 0; left: 0; right: 0;
-    padding: 8px 12px max(8px, env(safe-area-inset-bottom));
-    border-top: 1px solid rgba(255, 255, 255, 0.06);
-    border-bottom: none;
-    justify-content: space-between;
-  }
-  .topbar-home { padding: 6px 10px; min-height: 44px; }
-  .topbar-water-pill { padding: 6px 9px; min-height: 44px; }
-  .topbar-more-btn { min-height: 44px; }
-  .topbar-more-panel { top: auto; bottom: calc(100% + 8px); right: 0; }
-  body.has-topbar-bottom-nav { padding-bottom: 76px; }
+.kairos-nav-caret {
+  display: inline-block;
+  font-size: 9px;
+  transition: transform 0.15s;
+  flex-shrink: 0;
+}
+.kairos-nav-group[aria-expanded="true"] .kairos-nav-caret { transform: rotate(90deg); }
+
+.kairos-nav-subitems {
+  display: flex; flex-direction: column; gap: 1px;
+  padding-left: 20px;
+  overflow: hidden;
+  max-height: 0;
+  transition: max-height 0.2s ease;
+}
+.kairos-nav-subitems.open { max-height: 240px; }
+.kairos-nav-subitem {
+  display: flex; align-items: center; gap: 8px;
+  padding: 7px 10px;
+  font-family: "Onest", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  font-size: 12.5px; font-weight: 500;
+  color: rgba(255, 255, 255, 0.45);
+  text-decoration: none;
+  border-radius: 7px;
+  transition: background 0.15s, color 0.15s;
+}
+.kairos-nav-subitem:hover { background: rgba(255, 255, 255, 0.04); color: rgba(255, 255, 255, 0.8); }
+.kairos-nav-subitem[data-active="true"] { color: #FF6D00; background: rgba(255, 109, 0, 0.08); }
+.kairos-nav-subitem .kairos-nav-count { font-family: "JetBrains Mono", monospace; font-size: 10.5px; }
+
+.kairos-sidebar-footer { padding-top: 12px; margin-top: 8px; border-top: 1px solid rgba(255, 255, 255, 0.06); }
+.kairos-water-quickadd {
+  display: flex; align-items: center; gap: 8px;
+  width: 100%;
+  padding: 9px 10px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(125, 211, 252, 0.06);
+  border-radius: 8px;
+  cursor: pointer;
+  font-family: "JetBrains Mono", monospace;
+  font-size: 11.5px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.75);
+  -webkit-tap-highlight-color: transparent;
+  transition: background 0.15s;
+}
+.kairos-water-quickadd:hover { background: rgba(125, 211, 252, 0.12); }
+.kairos-water-quickadd.flash { background: rgba(125, 211, 252, 0.28); }
+.kairos-water-quickadd .kairos-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #7DD3FC; flex-shrink: 0; }
+.kairos-water-plus {
+  margin-left: auto;
+  width: 18px; height: 18px;
+  display: flex; align-items: center; justify-content: center;
+  border-radius: 5px;
+  background: rgba(125, 211, 252, 0.18);
+  font-size: 13px; font-weight: 700;
+  color: #fff;
 }
 
-/* === Global mobile lockdown ===
-   1) Hide the right-side scrollbar on phones (iOS uses overlay scrollbars anyway).
-   2) Stop iOS auto-text-size-adjust.
-   3) touch-action: pan-y prevents pinch-zoom while still allowing vertical scroll.
-   4) overscroll-behavior on every common modal class stops scroll chaining —
-      scrolling inside a settings popup won't drag the page behind it.
-   5) When body has .topbar-modal-open, the page can't scroll at all (locked).
-*/
-html, body {
-  -webkit-text-size-adjust: 100%;
+body.has-kairos-sidebar { padding-left: 240px; }
+
+/* -------- Mobile: bottom bar + slide-up sheet, replaces the sidebar -------- */
+.kairos-mobile-bar {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 50;
+  align-items: center; justify-content: space-between;
+  padding: 10px 16px max(10px, env(safe-area-inset-bottom));
+  background: rgba(10, 10, 12, 0.96);
+  border-top: 1px solid rgba(255, 255, 255, 0.06);
+  backdrop-filter: blur(20px);
+  font-family: "JetBrains Mono", monospace;
 }
+.kairos-mobile-home {
+  display: flex; align-items: center; gap: 8px;
+  min-height: 44px; padding: 6px 10px;
+  color: #FF8C42;
+  font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  text-decoration: none;
+}
+.kairos-mobile-water {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 12px;
+  border: 1px solid rgba(125, 211, 252, 0.16);
+  background: rgba(125, 211, 252, 0.08);
+  border-radius: 10px;
+  color: #fff; font-size: 12px; font-weight: 700;
+  cursor: pointer;
+}
+.kairos-mobile-menu-btn {
+  display: flex; align-items: center; gap: 6px;
+  min-height: 44px; padding: 6px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.04);
+  border-radius: 10px;
+  color: #fff; font-size: 12px; font-weight: 700;
+  letter-spacing: 0.08em; text-transform: uppercase;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.kairos-mobile-sheet {
+  display: none;
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 60;
+  max-height: 75vh; overflow-y: auto;
+  padding: 10px 10px max(20px, env(safe-area-inset-bottom));
+  background: rgba(10, 10, 12, 0.98);
+  border-top: 1px solid rgba(255, 255, 255, 0.08);
+  border-radius: 18px 18px 0 0;
+  backdrop-filter: blur(24px);
+}
+.kairos-mobile-sheet.open { display: block; }
+.kairos-mobile-sheet-heading {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 10.5px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase;
+  color: rgba(255, 255, 255, 0.35);
+  padding: 14px 12px 6px;
+}
+.kairos-mobile-sheet-row {
+  display: flex; align-items: center; gap: 10px;
+  min-height: 46px; padding: 8px 12px;
+  color: rgba(255, 255, 255, 0.8);
+  text-decoration: none;
+  font-family: "Onest", sans-serif;
+  font-size: 14px; font-weight: 500;
+  border-radius: 9px;
+}
+.kairos-mobile-sheet-row:hover { background: rgba(255, 255, 255, 0.05); }
+.kairos-mobile-sheet-row[data-active="true"] { color: #FF6D00; background: rgba(255, 109, 0, 0.08); }
+.kairos-mobile-sheet-row .kairos-nav-count {
+  margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 11px; opacity: 0.7;
+}
+
+body.has-kairos-bottom-nav { padding-bottom: 76px; padding-left: 0; }
+
+@media (max-width: 860px) {
+  .kairos-sidebar { display: none; }
+  .kairos-mobile-bar { display: flex; }
+  body.has-kairos-sidebar { padding-left: 0; }
+}
+
+/* -------- Global mobile lockdown (unchanged behavior from before) -------- */
+html, body { -webkit-text-size-adjust: 100%; }
 @media (max-width: 768px) {
   html { touch-action: pan-y; }
   ::-webkit-scrollbar { width: 0; height: 0; display: none; }
@@ -207,13 +234,7 @@ html, body {
 .modal-bg, .modal, .po-modal-bg, .po-modal, .wt-overlay, .wt-viewer {
   overscroll-behavior: contain;
 }
-body.topbar-modal-open {
-  overflow: hidden;
-  touch-action: none;
-}
-/* On phones, blow the modals up to full screen and let them be the only
-   scrolling element. Way less "is this scrolling the page or the modal?"
-   confusion. */
+body.topbar-modal-open { overflow: hidden; touch-action: none; }
 @media (max-width: 480px) {
   .modal-bg, .po-modal-bg {
     padding: 0 !important;
