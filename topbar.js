@@ -131,8 +131,8 @@
   transition: background 0.15s;
 }
 .kairos-water-quickadd:hover { background: rgba(125, 211, 252, 0.12); }
-.kairos-water-quickadd.flash { background: rgba(125, 211, 252, 0.28); }
-.kairos-water-quickadd .kairos-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #7DD3FC; flex-shrink: 0; }
+.kairos-water-quickadd.flash, .kairos-mobile-water.flash { background: rgba(125, 211, 252, 0.28); }
+.kairos-water-quickadd .kairos-pill-dot, .kairos-mobile-water .kairos-pill-dot { width: 6px; height: 6px; border-radius: 50%; background: #7DD3FC; flex-shrink: 0; }
 .kairos-water-plus {
   margin-left: auto;
   width: 18px; height: 18px;
@@ -216,12 +216,11 @@ body.has-kairos-sidebar { padding-left: 240px; }
   margin-left: auto; font-family: "JetBrains Mono", monospace; font-size: 11px; opacity: 0.7;
 }
 
-body.has-kairos-bottom-nav { padding-bottom: 76px; padding-left: 0; }
-
 @media (max-width: 860px) {
   .kairos-sidebar { display: none; }
   .kairos-mobile-bar { display: flex; }
   body.has-kairos-sidebar { padding-left: 0; }
+  body.has-kairos-bottom-nav { padding-bottom: 76px; }
 }
 
 /* -------- Global mobile lockdown (unchanged behavior from before) -------- */
