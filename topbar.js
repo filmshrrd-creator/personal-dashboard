@@ -542,7 +542,7 @@ body.topbar-modal-open { overflow: hidden; touch-action: none; }
   // are left as placeholders or the network is unreachable — nothing
   // here can ever block a write to localStorage itself.
   const SYNC_BUCKETS = [
-    { key: 'goals',  match: k => k.indexOf('goals:') === 0 || k === 'goal_streak_v1' },
+    { key: 'goals',  match: k => k.indexOf('goals:') === 0 || k === 'goal_streak_v1' || k === 'kairos:inbox' },
     { key: 'uni',    match: k => k === 'uni:apps' || k === 'uni:dates' },
     { key: 'health', match: k => k.indexOf('stack:taken:') === 0 ||
         k === 'stack:items' || k === 'stack:version' || k === 'stack:low' || k === 'po_water_v1' },
