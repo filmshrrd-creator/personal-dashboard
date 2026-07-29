@@ -363,7 +363,7 @@ Replace with:
   --text-4: rgba(255,255,255,0.25);
   --border: rgba(255,255,255,0.06);
   --border-strong: rgba(255,255,255,0.14);
-  --accent: #ffffff;
+  --accent: #FF6D00;
   --good: #6ee7b7;
   --warn: #fbbf24;
   --bad: #ff8a8a;
