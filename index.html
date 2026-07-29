@@ -156,20 +156,6 @@ body::after {
   .kairos-hero-body { padding: 16px var(--sp-4) 18px; }
 }
 
-/* ===== Component 1: page title ===== */
-.dash-title {
-  margin: 0 0 14px;
-  font-size: 28px;
-  font-weight: 700;
-  letter-spacing: -0.025em;
-  background: linear-gradient(180deg, #FFFFFF 0%, #C7C4BC 120%);
-  -webkit-background-clip: text;
-  background-clip: text;
-  -webkit-text-fill-color: transparent;
-  color: transparent;
-}
-@media (max-width: 480px) { .dash-title { font-size: 22px; } }
-
 /* ===== Quick-capture inbox ===== */
 .kairos-inbox-card {
   background: var(--card-bg);
@@ -1004,7 +990,8 @@ body::after {
 
     items.sort((a, b) => a.days - b.days);
     const top = items.slice(0, FOCUS_MAX_ITEMS);
-    updateHeroSub(items.length);
+    lastDueThisWeek = items.length;
+    updateHeroSub(lastDueThisWeek);
 
     // Always keep the panel visible (even empty) so the bento row next to
     // the Day Ring stays balanced instead of collapsing to one column.
@@ -1051,7 +1038,9 @@ body::after {
     });
   }
 
+  let lastDueThisWeek = 0;
   function updateHeroSub(dueThisWeek) {
+    if (dueThisWeek === undefined) dueThisWeek = lastDueThisWeek;
     const el = document.getElementById('kairosHeroSub');
     if (!el) return;
     const goals = getGoals(todayKey());
@@ -1518,6 +1507,8 @@ body::after {
 
     const pushBtn = document.getElementById('gmPushBtn');
     pushBtn.style.display = (total > 0 && done < total) ? 'block' : 'none';
+
+    updateHeroSub();
   }
 
   function renderStreak() {
@@ -1706,7 +1697,7 @@ body::after {
   // Re-render when storage changes from another tab (or our bridged parent),
   // or when topbar.js's cloud sync just pulled in a change from another device.
   window.addEventListener('storage', () => {
-    loadToday(); loadTomorrow(); renderStreak(); renderFocus();
+    loadToday(); loadTomorrow(); renderStreak(); renderFocus(); renderInbox();
   });
   window.addEventListener('dashboard-sync', (e) => {
     if (e.detail && (e.detail.bucket === 'goals' || e.detail.bucket === 'uni')) {
