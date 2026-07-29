@@ -100,6 +100,62 @@ body::after {
   .bento-row { grid-template-columns: 1fr; }
 }
 
+/* ===== Kairos presence panel (ZoeyOS-style media-frame hero) ===== */
+.kairos-hero {
+  position: relative;
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  backdrop-filter: blur(12px);
+  -webkit-backdrop-filter: blur(12px);
+  box-shadow: 0 20px 50px rgba(0,0,0,0.5), 0 0 40px rgba(255, 109, 0, 0.06);
+  margin-bottom: var(--sp-5);
+  overflow: hidden;
+}
+.kairos-hero-titlebar {
+  display: flex; align-items: center; gap: 8px;
+  padding: 10px 14px;
+  border-bottom: 1px solid var(--card-border);
+}
+.kairos-hero-dot { width: 8px; height: 8px; border-radius: 50%; flex-shrink: 0; }
+.kairos-hero-dot-accent { background: var(--accent); box-shadow: 0 0 6px rgba(255,109,0,0.6); }
+.kairos-hero-dot-dim { background: rgba(255,255,255,0.15); }
+.kairos-hero-wordmark {
+  font-family: var(--font-mono);
+  font-size: 11px; font-weight: 700;
+  letter-spacing: 0.14em; text-transform: uppercase;
+  color: var(--accent-label);
+  margin-left: 4px;
+}
+.kairos-hero-badge {
+  margin-left: auto;
+  font-family: var(--font-mono);
+  font-size: 10px; font-weight: 700;
+  letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-tertiary);
+  background: rgba(255,255,255,0.05);
+  border-radius: 999px;
+  padding: 3px 9px;
+}
+.kairos-hero-body { padding: 20px var(--sp-5) 22px; }
+.kairos-hero-greeting {
+  margin: 0 0 6px;
+  font-size: 26px; font-weight: 700;
+  letter-spacing: -0.02em;
+  color: var(--text-primary);
+}
+.kairos-hero-name { color: var(--accent); }
+.kairos-hero-sub {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-tertiary);
+  font-family: var(--font-mono);
+}
+@media (max-width: 480px) {
+  .kairos-hero-greeting { font-size: 21px; }
+  .kairos-hero-body { padding: 16px var(--sp-4) 18px; }
+}
+
 /* ===== Component 1: page title ===== */
 .dash-title {
   margin: 0 0 14px;
@@ -685,7 +741,19 @@ body::after {
 <body>
 <div class="page">
 
-  <h1 class="dash-title">My Dashboard</h1>
+  <div class="kairos-hero">
+    <div class="kairos-hero-titlebar">
+      <span class="kairos-hero-dot kairos-hero-dot-accent"></span>
+      <span class="kairos-hero-dot kairos-hero-dot-dim"></span>
+      <span class="kairos-hero-dot kairos-hero-dot-dim"></span>
+      <span class="kairos-hero-wordmark">KAIROS_</span>
+      <span class="kairos-hero-badge" id="kairosHeroBadge">—</span>
+    </div>
+    <div class="kairos-hero-body">
+      <h1 class="kairos-hero-greeting" id="kairosHeroGreeting">Hello. — <span class="kairos-hero-name">Kairos</span></h1>
+      <p class="kairos-hero-sub" id="kairosHeroSub">Loading…</p>
+    </div>
+  </div>
 
   <div class="ticker-row">
     <div class="goal-ticker" id="goalTicker" aria-live="polite" aria-atomic="true">
@@ -887,6 +955,7 @@ body::after {
 
     items.sort((a, b) => a.days - b.days);
     const top = items.slice(0, FOCUS_MAX_ITEMS);
+    updateHeroSub(items.length);
 
     // Always keep the panel visible (even empty) so the bento row next to
     // the Day Ring stays balanced instead of collapsing to one column.
@@ -931,6 +1000,18 @@ body::after {
       row.appendChild(chevron);
       list.appendChild(row);
     });
+  }
+
+  function updateHeroSub(dueThisWeek) {
+    const el = document.getElementById('kairosHeroSub');
+    if (!el) return;
+    const goals = getGoals(todayKey());
+    const pending = goals.filter(g => !g.done).length;
+    const parts = [pending === 1 ? '1 goal left' : pending + ' goals left'];
+    if (dueThisWeek > 0) {
+      parts.push(dueThisWeek === 1 ? '1 thing due this week' : dueThisWeek + ' things due this week');
+    }
+    el.textContent = parts.join(' · ');
   }
 
   function getGoals(key) {
@@ -1108,6 +1189,7 @@ body::after {
     const clockEl     = document.getElementById('dayRingClock');
     const statusEl    = document.getElementById('dayRingStatus');
     const remainingEl = document.getElementById('dayRingRemaining');
+    const heroBadgeEl = document.getElementById('kairosHeroBadge');
 
     clockEl.textContent = formatClock(now);
 
@@ -1117,6 +1199,7 @@ body::after {
       percentEl.textContent = '—';
       phaseEl.textContent   = 'SLEEPING';
       statusEl.textContent  = '😴 Still sleeping';
+      if (heroBadgeEl) heroBadgeEl.textContent = 'SLEEPING';
       const minsUntil = (WAKE_HOUR - hours) * 60;
       remainingEl.textContent = formatRemaining(minsUntil) + ' until wake-up';
       return;
@@ -1128,6 +1211,7 @@ body::after {
       percentEl.textContent = '100%';
       phaseEl.textContent   = 'PAST BEDTIME';
       statusEl.textContent  = '⚠️ Past bedtime';
+      if (heroBadgeEl) heroBadgeEl.textContent = 'PAST BEDTIME';
       remainingEl.textContent = 'Sleep!';
       return;
     }
@@ -1146,9 +1230,23 @@ body::after {
     else                   { phase = 'BEDTIME';   status = '🌙 Bedtime soon'; }
     phaseEl.textContent  = phase;
     statusEl.textContent = status;
+    if (heroBadgeEl) heroBadgeEl.textContent = phase;
 
     const minsLeft = (SLEEP_HOUR - hours) * 60;
     remainingEl.textContent = formatRemaining(minsLeft) + ' awake time left';
+  }
+
+  function updateHeroGreeting() {
+    const el = document.getElementById('kairosHeroGreeting');
+    if (!el) return;
+    const h = new Date().getHours();
+    let greeting;
+    if (h < 5)       greeting = 'Still up.';
+    else if (h < 12) greeting = 'Good morning.';
+    else if (h < 17) greeting = 'Good afternoon.';
+    else if (h < 21) greeting = 'Good evening.';
+    else             greeting = 'Good night.';
+    el.innerHTML = greeting + ' — <span class="kairos-hero-name">Kairos</span>';
   }
 
   // ---------- Row building ----------
@@ -1480,7 +1578,9 @@ body::after {
   renderStreak();
   renderFocus();
   updateDayRing();
+  updateHeroGreeting();
   setInterval(updateDayRing, 60 * 1000);
+  setInterval(updateHeroGreeting, 60 * 1000);
   setInterval(renderFocus, 60 * 1000);
   startTicker();
 
