@@ -170,6 +170,43 @@ body::after {
 }
 @media (max-width: 480px) { .dash-title { font-size: 22px; } }
 
+/* ===== Quick-capture inbox ===== */
+.kairos-inbox-card {
+  background: var(--card-bg);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-lg);
+  padding: var(--sp-4);
+  margin-bottom: var(--sp-5);
+  backdrop-filter: blur(24px) saturate(1.2);
+  -webkit-backdrop-filter: blur(24px) saturate(1.2);
+  box-shadow: 0 12px 40px rgba(0,0,0,0.45);
+}
+.kairos-inbox-input-row { display: flex; gap: 8px; }
+.kairos-inbox-list { list-style: none; margin: var(--sp-3) 0 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.kairos-inbox-item {
+  display: flex; align-items: center; gap: 8px;
+  padding: 9px 10px;
+  background: rgba(255,255,255,0.03);
+  border: 1px solid var(--card-border);
+  border-radius: var(--r-md);
+}
+.kairos-inbox-item-text { flex: 1; min-width: 0; font-size: 13.5px; color: var(--text-primary); overflow-wrap: anywhere; }
+.kairos-inbox-move {
+  font-family: var(--font-mono);
+  font-size: 10.5px; font-weight: 700;
+  letter-spacing: 0.06em; text-transform: uppercase;
+  background: rgba(0,0,0,0.28); color: var(--text-secondary);
+  border: 1px solid var(--card-border); border-radius: 999px;
+  padding: 4px 8px;
+}
+.kairos-inbox-delete {
+  background: none; border: none; cursor: pointer;
+  color: var(--text-tertiary); font-size: 15px; opacity: 0.6; line-height: 1;
+  padding: 2px 4px;
+}
+.kairos-inbox-delete:hover { opacity: 1; color: var(--danger); }
+.kairos-inbox-empty { font-size: 12px; color: var(--text-tertiary); font-style: italic; padding: 10px 2px 0; }
+
 /* ===== Component 2: Goal Ticker ===== */
 .ticker-row {
   display: grid;
@@ -755,6 +792,18 @@ body::after {
     </div>
   </div>
 
+  <div class="section" style="margin-top:0;">
+    <div class="section-title">Inbox</div>
+    <div class="kairos-inbox-card">
+      <div class="kairos-inbox-input-row">
+        <input type="text" id="inboxInput" class="gm-input" placeholder="Jot something down…" autocomplete="off">
+        <button type="button" id="inboxAddBtn" class="gm-add">+ Add</button>
+      </div>
+      <ul class="kairos-inbox-list" id="inboxList"></ul>
+      <div class="kairos-inbox-empty" id="inboxEmpty">Nothing in your inbox — jot a thought above.</div>
+    </div>
+  </div>
+
   <div class="ticker-row">
     <div class="goal-ticker" id="goalTicker" aria-live="polite" aria-atomic="true">
       <div class="goal-ticker-led"><span class="goal-ticker-led-dot"></span></div>
@@ -1019,6 +1068,70 @@ body::after {
     return Array.isArray(g) ? g : [];
   }
   function setGoals(key, list) { storeSet(key, list); }
+
+  // ---------- Quick-capture inbox ----------
+  function getInbox() {
+    const list = storeGet('kairos:inbox');
+    return Array.isArray(list) ? list : [];
+  }
+  function setInbox(list) { storeSet('kairos:inbox', list); }
+
+  function renderInbox() {
+    const listEl = document.getElementById('inboxList');
+    const emptyEl = document.getElementById('inboxEmpty');
+    const items = getInbox();
+    listEl.innerHTML = '';
+    emptyEl.style.display = items.length ? 'none' : 'block';
+
+    items.forEach(item => {
+      const li = document.createElement('li');
+      li.className = 'kairos-inbox-item';
+
+      const text = document.createElement('span');
+      text.className = 'kairos-inbox-item-text';
+      text.textContent = item.text;
+
+      const move = document.createElement('select');
+      move.className = 'kairos-inbox-move';
+      move.innerHTML = '<option value="">Move to…</option><option value="goals">Today\'s Goals</option>';
+      move.addEventListener('change', () => {
+        if (move.value === 'goals') {
+          const goals = getGoals(todayKey());
+          goals.push({ text: item.text, done: false });
+          setGoals(todayKey(), goals);
+          setInbox(getInbox().filter(i => i.id !== item.id));
+          loadToday();
+          renderInbox();
+        }
+      });
+
+      const del = document.createElement('button');
+      del.type = 'button';
+      del.className = 'kairos-inbox-delete';
+      del.setAttribute('aria-label', 'Delete');
+      del.textContent = '×';
+      del.addEventListener('click', () => {
+        setInbox(getInbox().filter(i => i.id !== item.id));
+        renderInbox();
+      });
+
+      li.appendChild(text);
+      li.appendChild(move);
+      li.appendChild(del);
+      listEl.appendChild(li);
+    });
+  }
+
+  function addInboxItem() {
+    const input = document.getElementById('inboxInput');
+    const text = input.value.trim();
+    if (!text) return;
+    const items = getInbox();
+    items.push({ id: 'inbox_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6), text, createdAt: Date.now() });
+    setInbox(items);
+    input.value = '';
+    renderInbox();
+  }
 
   // ---------- rollover: pull undone older goals into today ----------
   function rollover() {
@@ -1570,6 +1683,11 @@ body::after {
     loadTomorrow
   );
 
+  document.getElementById('inboxAddBtn').addEventListener('click', addInboxItem);
+  document.getElementById('inboxInput').addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') addInboxItem();
+  });
+
   // ---------- Boot ----------
   rollover();
   processStreak();
@@ -1577,6 +1695,7 @@ body::after {
   loadTomorrow();
   renderStreak();
   renderFocus();
+  renderInbox();
   updateDayRing();
   updateHeroGreeting();
   setInterval(updateDayRing, 60 * 1000);
@@ -1591,7 +1710,7 @@ body::after {
   });
   window.addEventListener('dashboard-sync', (e) => {
     if (e.detail && (e.detail.bucket === 'goals' || e.detail.bucket === 'uni')) {
-      loadToday(); loadTomorrow(); renderStreak(); renderFocus();
+      loadToday(); loadTomorrow(); renderStreak(); renderFocus(); renderInbox();
     }
   });
 })();
